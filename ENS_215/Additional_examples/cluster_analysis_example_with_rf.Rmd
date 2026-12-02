@@ -1,8 +1,6 @@
 ---
 title: "Cluster analysis examples"
-output: html_notebook
----
-
+output: html_document
 
 ## Load in packages
 ```{r}
