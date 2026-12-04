@@ -505,7 +505,7 @@ $$\begin{aligned} T_{wet} = T_{air}*atan(0.151977*(RH + 8.313659)^{1/2}) + atan(
 
 Where $T_{wet}$ is the estimated wet-bulb temperature; $T_{air}$ is the measured air temperature in degrees C and $RH$ is the measured relative humidity in percent. Note that the relative humidity would in the equation above is entered as a numeric value for the percent (e.g., 85% relative humidity would be entered as 85).
 
-1.  Write a function called `calc_wetbulb()` that takes air temperature and relative humidity as inputs and returns the wet-bulb temperature. You can check if your function is working correctly by entering an air temperature of 20 deg C and a relative humidity of 15 percent, which should give you a wet-bulb temperature of 6.96 deg C.
+1.  Write a function called `calc_wetbulb()` that takes air temperature and relative humidity as inputs and returns the wet-bulb temperature. You can check if your function is working correctly by entering an air temperature of 20 deg C and a relative humidity of 15 percent, which should give you a wet-bulb temperature of 8.1 deg C.
 
 ```{r echo = F, message= F}
 calc_wetbulb <- function(T_air, rh_percent){
