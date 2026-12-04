@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mah Jongg Table</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800;900&family=Noto+Serif+SC:wght@700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, unhurried, a friendly weekly game at the kitchen table.
+   IDEA: a felt card table with ivory tiles and the printed card beside it.
+   PICTURE: the table itself — racks, discards and your tiles, large and clear.
+   COLOUR and TYPE: felt green ground, ivory tiles, bam green / crak red / dot blue; Nunito, Noto Serif SC for dragon glyphs.
+   LAYOUT: opponents across the top, discard pool in the middle, your rack and big action buttons at the bottom. */
+:root{color-scheme:light dark;--felt:light-dark(#1d5c47,#0f3328);--felt2:light-dark(#174d3b,#0b2820);--ink:#fff;--ivory:#fbf6ea;--ivory2:#e9dfc6;--edge:#c9b98f;
+--bam:#1b7a3e;--crak:#c0262d;--dot:#1c5bb4;--gold:#f2c14e;--panel:light-dark(rgba(0,0,0,.18),rgba(0,0,0,.32));--sheet:light-dark(#fffdf7,#1e2321);--sheetInk:light-dark(#1d2421,#ece8df);--muted:light-dark(#5d6762,#a9b1ad);
+--tw:min(11.6vw,58px);--sw:min(7.2vw,32px)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:radial-gradient(ellipse at 50% 40%,var(--felt),var(--felt2));color:var(--ink);font:16px/1.45 Nunito,system-ui,sans-serif;overflow-x:clip;
+padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);-webkit-tap-highlight-color:transparent}
+button{font:inherit;cursor:pointer}
+.app{max-width:1100px;margin:0 auto;padding:8px 10px 14px;display:flex;flex-direction:column;gap:8px;min-height:100%}
+header{display:flex;align-items:center;gap:6px}
+header h1{font-size:19px;white-space:nowrap;font-weight:900;margin:0 auto 0 0;letter-spacing:.2px}
+.hb{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:12px;min-height:42px;padding:6px 11px;font-weight:800;font-size:15px}
+.hb:focus-visible,.btn:focus-visible,.tile:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.wallc{font-weight:800;font-size:14px;opacity:.9;white-space:nowrap}
+.opps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.opp{background:var(--panel);border-radius:12px;padding:6px 7px;border:2px solid transparent;min-height:74px}
+.opp.turn{border-color:var(--gold)}
+.opp .nm{font-weight:900;font-size:15px;display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
+.opp .wd{font-size:12px;font-weight:800;background:rgba(255,255,255,.18);border-radius:6px;padding:0 5px}
+.opp .ct{font-size:12.5px;opacity:.85}
+.exps{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.expg{display:flex;gap:1px;background:rgba(0,0,0,.18);padding:2px;border-radius:5px}
+.flag{font-size:12px;font-weight:900;color:var(--gold)}
+.center{background:var(--panel);border-radius:14px;padding:8px 10px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center}
+.last{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:64px}
+.last small{font-size:12.5px;opacity:.85;text-align:center}
+.status{font-weight:800;font-size:17px;line-height:1.3}
+.status .sub{display:block;font-weight:600;font-size:14.5px;opacity:.88;margin-top:2px}
+.pool{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 3px;max-height:none;overflow-y:auto;padding-top:4px;border-top:1px solid rgba(255,255,255,.12)}
+.pool:empty::before{content:"Discards will appear here";font-size:13px;opacity:.6}
+.me{background:var(--panel);border-radius:14px;padding:8px}
+.mehead{display:flex;justify-content:space-between;align-items:center;gap:6px;font-weight:900;flex-wrap:wrap}
+.hand{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;padding:8px 0 4px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding-top:6px}
+.btn{border:0;border-radius:14px;min-height:50px;padding:10px 18px;font-weight:900;font-size:17px;background:#fff;color:#16362b;box-shadow:0 3px 0 rgba(0,0,0,.25)}
+.btn.go{background:var(--gold);color:#3a2a00}
+.btn.mj{background:#c0262d;color:#fff;font-size:19px;animation:pulse 1.2s infinite}
+.btn.ghost{background:rgba(255,255,255,.16);color:#fff;box-shadow:none;border:1px solid rgba(255,255,255,.3)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn small{display:block;font-size:12px;font-weight:700;opacity:.8}
+@keyframes pulse{50%{transform:scale(1.04)}}
+/* tiles */
+.tile{width:var(--tw);height:calc(var(--tw)*1.36);background:linear-gradient(170deg,var(--ivory),var(--ivory2));border-radius:calc(var(--tw)*.14);
+border:1px solid var(--edge);box-shadow:0 calc(var(--tw)*.07) 0 #a8946a,0 calc(var(--tw)*.1) 6px rgba(0,0,0,.3);display:flex;flex-direction:column;align-items:center;justify-content:center;
+color:#222;position:relative;padding:0;user-select:none;transition:transform .12s}
+.tile svg{width:92%;height:94%;display:block}
+.tile .big{font-size:calc(var(--tw)*.58);font-weight:900;line-height:1}
+.tile .lab{font-size:max(10px,calc(var(--tw)*.2));font-weight:800;line-height:1.1;margin-top:2px;white-space:nowrap}
+.tile .gl{font-family:"Noto Serif SC",serif}
+.tile.sm{--tw:var(--sw);box-shadow:0 2px 0 #a8946a;border-radius:4px}
+.tile.sm .lab{font-size:max(8px,calc(var(--tw)*.26));margin-top:0}
+.pool .tile.sm{--tw:min(10vw,46px);box-shadow:0 2px 0 #a8946a,0 3px 4px rgba(0,0,0,.25);border-radius:5px}
+.tile.lg{--tw:min(15vw,64px)}
+.hand .tile.sel{transform:translateY(-12px);box-shadow:0 0 0 3px var(--gold),0 8px 10px rgba(0,0,0,.35)}
+.tile.fresh::after{content:"";position:absolute;top:3px;right:3px;width:8px;height:8px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 1px #8a6a00}
+.tile.fit::before{content:"";position:absolute;bottom:3px;left:50%;transform:translateX(-50%);width:60%;height:4px;border-radius:3px;background:#2aa25a}
+.hand{touch-action:none}
+.hand .tile{cursor:grab}
+.tile.dragging{opacity:.3}
+.tile.ghost{position:fixed;left:0;top:0;z-index:40;pointer-events:none;box-shadow:0 14px 24px rgba(0,0,0,.45);transition:none}
+.tile.dropL{box-shadow:-6px 0 0 -1px var(--gold),0 calc(var(--tw)*.07) 0 #a8946a}
+.tile.dropR{box-shadow:6px 0 0 -1px var(--gold),0 calc(var(--tw)*.07) 0 #a8946a}
+.tile.hint{animation:hint 1s infinite}
+@keyframes hint{50%{box-shadow:0 0 0 4px #ff7a59,0 8px 10px rgba(0,0,0,.35)}}
+.tile.newest{box-shadow:0 0 0 3px var(--gold)}
+.c-bam{color:var(--bam)}.c-crak{color:var(--crak)}.c-dot{color:var(--dot)}.c-wind{color:#22313f}.c-fl{color:#b0337e}.c-jk{color:#6a2bb3}
+.soapbox{width:56%;height:46%;border:calc(var(--tw)*.07) solid var(--dot);border-radius:4px}
+
+/* helper */
+.helper{background:var(--panel);border-radius:14px;padding:8px 10px}
+.helper h3{margin:0 0 4px;font-size:15px;font-weight:900}
+.cl{display:flex;flex-direction:column;gap:6px}
+.clrow{display:flex;justify-content:space-between;gap:8px;align-items:center;background:rgba(255,255,255,.95);color:#1d2421;border-radius:10px;padding:7px 10px;border:2px solid transparent;text-align:left;width:100%}
+.clrow.on{border-color:#2aa25a}
+.clrow .away{font-size:13px;font-weight:800;white-space:nowrap;color:#3d4a44}
+/* card notation */
+.not{font-weight:900;font-size:17px;letter-spacing:.5px;word-spacing:6px;line-height:1.35}
+.not .a{color:var(--bam)}.not .b{color:var(--crak)}.not .c{color:var(--dot)}.not .k{color:#1d2421}.not .lit{color:#777}
+.not .R{color:var(--crak)}.not .G{color:var(--bam)}.not .Q{color:var(--dot)}
+/* modals */
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center;z-index:20;padding:env(safe-area-inset-top) 0 0}
+.ov.open{display:flex}
+.sheet{background:var(--sheet);color:var(--sheetInk);width:min(720px,100%);max-height:92vh;overflow-y:auto;border-radius:20px 20px 0 0;padding:18px 18px 28px}
+@media(min-width:700px){.ov{align-items:center}.sheet{border-radius:20px;max-height:88vh}}
+.sheet h2{margin:0 0 10px;font-size:26px;line-height:1.1}
+.sheet h3{margin:18px 0 6px;font-size:18px}
+.sheet p,.sheet li{font-size:16px}
+.sheet .close{float:right;background:none;border:0;font-size:28px;line-height:1;color:var(--sheetInk);min-width:44px;min-height:44px}
+.sheet .btn{background:#1d5c47;color:#fff}
+.sheet .btn.ghost{background:transparent;color:var(--sheetInk);border:1px solid var(--muted)}
+.hrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 10px;border-radius:10px;background:light-dark(#fff,#2a302d);border:1px solid light-dark(#e6e0d2,#3a413d);margin-bottom:6px;width:100%;color:inherit;text-align:left}
+.hrow .not .k{color:var(--sheetInk)}
+.hrow .meta{text-align:right;font-size:13px;color:var(--muted);white-space:nowrap}
+.hrow .meta b{display:block;font-size:16px;color:var(--sheetInk)}
+.hrow .note{font-size:13px;color:var(--muted)}
+.hrow.near{outline:2px solid #2aa25a}
+.opt{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}
+.opt button{min-height:44px;border-radius:12px;padding:8px 14px;border:1px solid var(--muted);background:transparent;color:var(--sheetInk);font-weight:800}
+.opt button.on{background:#1d5c47;color:#fff;border-color:#1d5c47}
+table.sc{width:100%;border-collapse:collapse;font-size:16px}
+table.sc td{padding:6px 4px;border-bottom:1px solid light-dark(#eee,#333)}
+table.sc td:last-child{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
+.revealhand{display:flex;flex-wrap:wrap;gap:2px;margin:4px 0 10px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1d2421;color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;z-index:30;max-width:92vw;box-shadow:0 6px 20px rgba(0,0,0,.4);opacity:0;transition:opacity .25s;pointer-events:none;text-align:center}
+.toast.show{opacity:1}
+.muted{color:var(--muted)}
+@media(min-width:900px){.app{display:grid;grid-template-columns:minmax(0,1fr) 300px;grid-template-areas:"h h" "o hp" "c hp" "m hp";grid-template-rows:auto auto auto 1fr;align-content:start;align-items:start}
+.helper{position:sticky;top:8px}
+header{grid-area:h}.opps{grid-area:o}.center{grid-area:c}.me{grid-area:m}.helper{grid-area:hp}}
+@media(prefers-reduced-motion:reduce){.btn.mj,.hand{touch-action:none}
+.hand .tile{cursor:grab}
+.tile.dragging{opacity:.3}
+.tile.ghost{position:fixed;left:0;top:0;z-index:40;pointer-events:none;box-shadow:0 14px 24px rgba(0,0,0,.45);transition:none}
+.tile.dropL{box-shadow:-6px 0 0 -1px var(--gold),0 calc(var(--tw)*.07) 0 #a8946a}
+.tile.dropR{box-shadow:6px 0 0 -1px var(--gold),0 calc(var(--tw)*.07) 0 #a8946a}
+.tile.hint{animation:none}.tile{transition:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>Mah Jongg</h1>
+    <span class="wallc" id="wallc"></span>
+    <button class="hb" id="bCard">Card</button>
+    <button class="hb" id="bHelp">Help</button>
+    <button class="hb" id="bMenu">Menu</button>
+  </header>
+  <section class="opps" id="opps"></section>
+  <section class="center">
+    <div class="last" id="last"></div>
+    <div class="status" id="status"></div>
+    <div class="pool" id="pool"></div>
+  </section>
+  <section class="me">
+    <div class="mehead"><span id="meName">You</span><span class="exps" id="myExp"></span></div>
+    <div class="hand" id="hand"></div>
+    <div class="actions" id="actions"></div>
+  </section>
+  <aside class="helper" id="helper"></aside>
+</div>
+<div class="ov" id="ov"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+<script>
+// ===== Tiles =====
+// 0-8 Bam 1-9, 9-17 Crak, 18-26 Dot, 27 N, 28 E, 29 W, 30 S, 31 Green, 32 Red, 33 Soap, 34 Flower, 35 Joker
+const SUITS = ['Bam', 'Crak', 'Dot'];
+const FL = 34, JK = 35, SOAP = 33;
+const WIND_IDX = { N: 27, E: 28, W: 29, S: 30 };
+const DRAGON_OF_SUIT = [31, 32, 33];
+const OFF = 'nopqrst';
+
+function tileName(t) {
+  if (t < 27) return (t % 9 + 1) + ' ' + SUITS[Math.floor(t / 9)];
+  return ['North', 'East', 'West', 'South', 'Green Dragon', 'Red Dragon', 'Soap', 'Flower', 'Joker'][t - 27];
+}
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function makeWall() { const w = []; for (let t = 0; t < 34; t++) for (let k = 0; k < 4; k++) w.push(t); for (let k = 0; k < 8; k++) { w.push(FL); w.push(JK); } return shuffle(w); }
+function sortKey(t) { if (t === FL) return -1; return t; }
+function sortHand(h) { h.sort((a, b) => sortKey(a) - sortKey(b)); }
+
+// ===== Practice card (original hands, written for this app) =====
+// Token: [+]code count. code: F flower, N E W S winds, R G Q fixed dragons (red/green/soap), Z soap shown as zero,
+// D<v> dragon matching suit v, <num><v> number tile (1-9 fixed or n..t = consecutive offsets). ~text = display only.
+const CARD = [
+  { cat: '2026', hands: [
+    { g: 'F4 2a1 +Z1 +2a1 +6a1 2b3 2c3', note: 'Any 3 suits', pts: 25 },
+    { g: '2a3 Z4 2b3 6c4', note: 'Any 3 suits', pts: 25 },
+    { g: 'N2 E3 2a1 +Z1 +2a1 +6a1 W3 S2', note: 'Any 1 suit', pts: 30 },
+    { g: 'F3 2a1 +Z1 +2a1 +6a1 2b1 +Z1 +2b1 +6b1 Dc3', note: '2026s in 2 suits, dragon of 3rd suit', pts: 30 },
+  ]},
+  { cat: '2468', hands: [
+    { g: '2a3 4a4 6a3 8a4', note: 'Any 1 suit', pts: 25 },
+    { g: '2a3 4a4 6b3 8b4', note: 'Any 2 suits', pts: 25 },
+    { g: 'F2 2a4 4a2 6a2 8a4', note: 'Any 1 suit', pts: 25 },
+    { g: '2a2 4a2 6a3 8a3 Da4', note: 'Any 1 suit, matching dragons', pts: 25 },
+    { g: 'F4 4a4 6b2 8a4', note: 'Any 2 suits', pts: 30 },
+    { g: 'F2 2a2 4a2 6a2 8a2 2b2 8b2', note: 'Any 2 suits', pts: 50, conc: true },
+  ]},
+  { cat: 'Any Like Numbers', hands: [
+    { g: 'F2 na4 nb4 nc4', note: 'Any like number', pts: 25 },
+    { g: 'F4 na3 nb3 nc4', note: 'Any like number', pts: 25 },
+    { g: 'na4 Da3 nb4 Db3', note: 'Any like number, matching dragons', pts: 30 },
+    { g: 'F2 na2 nb2 nc2 R2 G2 Q2', note: 'Any like number', pts: 50, conc: true },
+  ]},
+  { cat: 'Addition', hands: [
+    { g: 'F2 1a4 ~+ 6b4 ~= 7c4', note: 'Any 3 suits', pts: 25 },
+    { g: 'F2 2a4 ~+ 7a4 ~= 9a4', note: 'Any 1 suit', pts: 25 },
+    { g: 'F2 4a4 ~+ 5b4 ~= 9c4', note: 'Any 3 suits', pts: 25 },
+  ]},
+  { cat: 'Quints', hands: [
+    { g: 'F2 na5 oa2 pa5', note: 'Any 3 consecutive numbers, 1 suit', pts: 40 },
+    { g: 'na5 Dc4 nb5', note: 'Any like number, dragon of 3rd suit', pts: 45 },
+    { g: 'F5 na4 nb5', note: 'Any like number, 2 suits', pts: 45 },
+  ]},
+  { cat: 'Consecutive Run', hands: [
+    { g: 'na2 oa3 pa4 qa3 ra2', note: 'Any 5 consecutive numbers, 1 suit', pts: 25 },
+    { g: 'F2 na3 oa3 pa3 qa3', note: 'Any 4 consecutive numbers, 1 suit', pts: 25 },
+    { g: 'na4 oa4 nb3 ob3', note: 'Any 2 consecutive numbers, 2 suits', pts: 25 },
+    { g: 'F4 na3 ob3 pc4', note: 'Any 3 consecutive numbers, 3 suits', pts: 30 },
+    { g: 'F2 na2 oa2 pa2 qa2 ra2 Da2', note: 'Any 5 consecutive, 1 suit, matching dragon', pts: 45, conc: true },
+    { g: 'na2 oa2 pa2 qa2 ra2 sa2 ta2', note: 'Any 7 consecutive numbers, 1 suit', pts: 50, conc: true },
+  ]},
+  { cat: '13579', hands: [
+    { g: '1a2 3a3 5a4 7a3 9a2', note: 'Any 1 suit', pts: 25 },
+    { g: '1a3 3a4 5b3 7b4', note: 'Any 2 suits', pts: 25 },
+    { g: 'F2 3a3 5a3 7b3 9b3', note: 'Any 2 suits', pts: 25 },
+    { g: 'F4 1a4 9b4 5c2', note: 'Any 3 suits', pts: 30 },
+    { g: '1a2 3a2 5a2 7a2 9a2 1b2 9b2', note: 'Any 2 suits', pts: 50, conc: true },
+  ]},
+  { cat: 'Winds & Dragons', hands: [
+    { g: 'N4 E3 W3 S4', note: '', pts: 25 },
+    { g: 'F2 N3 E3 W3 S3', note: '', pts: 25 },
+    { g: 'N3 E3 W3 S3 na2', note: 'Any pair of number tiles', pts: 25 },
+    { g: 'N4 Da3 Db3 S4', note: 'Any 2 dragons', pts: 30 },
+    { g: 'F4 R4 G4 Q2', note: '', pts: 30 },
+    { g: 'N2 E2 W2 S2 R2 G2 Q2', note: '', pts: 50, conc: true },
+  ]},
+  { cat: '369', hands: [
+    { g: '3a3 6a4 9b3 Db4', note: 'Any 2 suits, dragon matches 9s', pts: 25 },
+    { g: 'F2 3a4 6a2 9a4 Da2', note: 'Any 1 suit, matching dragon', pts: 25 },
+    { g: 'F2 3a4 6b4 9c4', note: 'Any 3 suits', pts: 25 },
+    { g: 'F2 3a2 6a2 9a2 3b2 6b2 9b2', note: 'Any 2 suits', pts: 50, conc: true },
+  ]},
+  { cat: 'Singles & Pairs', hands: [
+    { g: 'F2 2a1 +Z1 +2a1 +6a1 N2 E2 W2 S2', note: 'Any 1 suit', pts: 50, conc: true },
+    { g: 'F2 1a2 2a2 3a2 1b2 2b2 3b2', note: 'Any 2 suits, numbers 1-2-3 only', pts: 50, conc: true },
+  ]},
+];
+
+function parseTok(tok) {
+  if (tok[0] === '~') return { lit: tok.slice(1) };
+  let join = false; if (tok[0] === '+') { join = true; tok = tok.slice(1); }
+  const c = +tok[tok.length - 1]; const code = tok.slice(0, -1);
+  const g = { join, c };
+  if (code === 'F') g.fixed = FL;
+  else if (code.length === 1 && 'NEWS'.includes(code)) g.fixed = WIND_IDX[code];
+  else if (code === 'R') g.fixed = 32;
+  else if (code === 'G') g.fixed = 31;
+  else if (code === 'Q' || code === 'Z') { g.fixed = SOAP; g.zero = code === 'Z'; }
+  else if (code[0] === 'D') g.drag = code[1];
+  else { const ch = code[0]; g.sv = code[1]; if (ch >= '1' && ch <= '9') g.num = +ch; else g.off = OFF.indexOf(ch); }
+  return g;
+}
+function perms(arr, k) { if (k === 0) return [[]]; const out = []; arr.forEach((x, i) => { for (const p of perms(arr.filter((_, j) => j !== i), k - 1)) out.push([x, ...p]); }); return out; }
+function aggNeeds(groups) {
+  const m = new Map();
+  for (const g of groups) { const e = m.get(g.t) || [g.t, 0, 0]; if (g.c >= 3) e[2] += g.c; else e[1] += g.c; m.set(g.t, e); }
+  return [...m.values()];
+}
+const HANDS = []; const ALL = [];
+CARD.forEach((cat, ci) => cat.hands.forEach(h => {
+  h.cat = cat.cat; h.id = HANDS.length; h.toks = h.g.split(' ').map(parseTok); HANDS.push(h);
+  const gs = h.toks.filter(g => !g.lit);
+  h.size = gs.reduce((s, g) => s + g.c, 0);
+  h.hasGroup = gs.some(g => g.c >= 3);
+  const svs = [...new Set(gs.map(g => g.sv || g.drag).filter(Boolean))].sort();
+  const offs = gs.filter(g => g.off != null).map(g => g.off);
+  const maxOff = offs.length ? Math.max(...offs) : -1;
+  const nR = []; if (maxOff < 0) nR.push(0); else for (let n = 1; n + maxOff <= 9; n++) nR.push(n);
+  const seen = new Set(); h.concretes = [];
+  for (const p of perms([0, 1, 2], svs.length)) for (const n of nR) {
+    const sm = {}; svs.forEach((v, i) => sm[v] = p[i]);
+    const groups = gs.map(g => {
+      let t; if (g.fixed != null) t = g.fixed; else if (g.drag) t = DRAGON_OF_SUIT[sm[g.drag]];
+      else { const num = g.num != null ? g.num : n + g.off; t = sm[g.sv] * 9 + num - 1; }
+      return { t, c: g.c };
+    });
+    const key = groups.map(g => g.t + ':' + g.c).sort().join(',');
+    if (seen.has(key)) continue; seen.add(key);
+    const ch = { hand: h, groups, needs: aggNeeds(groups) }; h.concretes.push(ch); ALL.push(ch);
+  }
+}));
+
+// ===== Matching =====
+function counts(tiles) { const H = new Int8Array(36); for (const t of tiles) H[t]++; return H; }
+function dist(needs, H) {
+  let sm = 0, gm = 0;
+  for (const [t, ns, ng] of needs) { let h = H[t]; const us = h < ns ? h : ns; sm += ns - us; h -= us; gm += ng - (h < ng ? h : ng); }
+  const j = gm - H[JK]; return sm + (j > 0 ? j : 0);
+}
+function computeViable(exps) {
+  const res = [];
+  for (const ch of ALL) {
+    if (exps.length && ch.hand.conc) continue;
+    if (!exps.length) { res.push({ ch, needs: ch.needs }); continue; }
+    const used = new Array(ch.groups.length).fill(false); let ok = true;
+    for (const e of exps) {
+      let f = -1; for (let i = 0; i < ch.groups.length; i++) if (!used[i] && ch.groups[i].t === e.t && ch.groups[i].c === e.c) { f = i; break; }
+      if (f < 0) { ok = false; break; } used[f] = true;
+    }
+    if (ok) res.push({ ch, needs: aggNeeds(ch.groups.filter((g, i) => !used[i])) });
+  }
+  return res;
+}
+function viableOf(p) { if (!p.viable) p.viable = computeViable(p.exp); return p.viable; }
+function bestDist(v, H) { let b = 99; for (const x of v) { const d = dist(x.needs, H); if (d < b) b = d; } return b; }
+function score(v, H) { let s = 0; for (const x of v) { const d = dist(x.needs, H); s += Math.exp(-1.7 * d) * (1 + (x.ch.hand.pts - 25) / 200); } return s; }
+function closestHands(p, extra) {
+  const H = counts(extra != null ? [...p.hand, extra] : p.hand); const v = viableOf(p);
+  const best = new Map();
+  for (const x of v) { const d = dist(x.needs, H); const id = x.ch.hand.id; const b = best.get(id); if (!b || d < b.d) best.set(id, { d, x }); }
+  return [...best.values()].sort((a, b) => a.d - b.d || b.x.ch.hand.pts - a.x.ch.hand.pts);
+}
+function winningHand(p, extra) {
+  if (p.dead) return null;
+  const tiles = extra != null ? [...p.hand, extra] : p.hand;
+  const total = tiles.length + p.exp.reduce((s, e) => s + e.c, 0);
+  if (total !== 14) return null;
+  const H = counts(tiles); let best = null;
+  for (const x of viableOf(p)) if (dist(x.needs, H) === 0 && (!best || x.ch.hand.pts > best.ch.hand.pts)) best = x;
+  return best;
+}
+
+// ===== AI =====
+function dangerOf(t, p, G) {
+  let d = 0;
+  for (const o of G.players) {
+    if (o === p || !o.exp.length || o.dead) continue;
+    const v = viableOf(o); if (!v.length) continue;
+    let need = 0; for (const x of v) if (x.needs.some(n => n[0] === t)) need++;
+    d += (need / v.length) * o.exp.length * 0.15;
+  }
+  return Math.min(0.6, d);
+}
+function rankDiscards(p, G, level) {
+  const H = counts(p.hand); const v = viableOf(p); const cands = [];
+  for (let t = 0; t < 35; t++) if (H[t] > 0) {
+    H[t]--; let s = score(v, H); H[t]++;
+    if (level === 'hard' && G) s *= 1 - dangerOf(t, p, G);
+    cands.push({ t, s });
+  }
+  cands.sort((a, b) => b.s - a.s);
+  return cands;
+}
+function aiChooseDiscard(p, G, level) {
+  const c = rankDiscards(p, G, level);
+  if (!c.length) return JK;
+  if (level === 'easy' && Math.random() < 0.45) return c[Math.floor(Math.random() * Math.min(3, c.length))].t;
+  return c[0].t;
+}
+function aiPassTiles(p, k, level) {
+  const out = []; const tmp = { hand: [...p.hand], exp: p.exp, viable: p.viable };
+  for (let i = 0; i < k; i++) {
+    const c = rankDiscards(tmp, null, level); if (!c.length) break;
+    const t = (level === 'easy' && Math.random() < 0.4) ? c[Math.floor(Math.random() * Math.min(3, c.length))].t : c[0].t;
+    out.push(t); tmp.hand.splice(tmp.hand.indexOf(t), 1);
+  }
+  return out;
+}
+// options for calling discard t for an exposure. Returns [{c, d, useful}]
+function exposureOptions(p, t) {
+  if (t === JK || p.dead) return [];
+  const H = counts(p.hand); const nat = H[t], jok = H[JK];
+  const cur = bestDist(viableOf(p), H); const out = [];
+  for (let c = 3; c <= 6; c++) {
+    if (nat + jok < c - 1) break;
+    const v2 = computeViable([...p.exp, { t, c }]); if (!v2.length) continue;
+    const un = Math.min(nat, c - 1), uj = c - 1 - un;
+    H[t] -= un; H[JK] -= uj;
+    let d = 99; for (let x = 0; x < 35; x++) if (H[x] > 0) { H[x]--; const e = bestDist(v2, H); if (e < d) d = e; H[x]++; }
+    H[t] += un; H[JK] += uj;
+    out.push({ c, d, useful: d < cur });
+  }
+  return out;
+}
+function aiExposureCall(p, t, level) {
+  const opts = exposureOptions(p, t).filter(o => o.useful).sort((a, b) => a.d - b.d);
+  if (!opts.length) return 0;
+  const prob = { easy: 0.4, medium: 0.85, hard: 1 }[level];
+  return Math.random() < prob ? opts[0].c : 0;
+}
+// joker swaps available to p: [{o, ei}]
+function jokerSwaps(p, G) {
+  const out = [];
+  G.players.forEach((o, oi) => o.exp.forEach((e, ei) => { if (e.t !== JK && e.tiles.includes(JK) && p.hand.includes(e.t)) out.push({ oi, ei }); }));
+  return out;
+}
+function doJokerSwap(p, G, s) {
+  const e = G.players[s.oi].exp[s.ei];
+  p.hand.splice(p.hand.indexOf(e.t), 1); p.hand.push(JK);
+  e.tiles[e.tiles.indexOf(JK)] = e.t;
+}
+function aiJokerSwaps(p, G) {
+  const done = [];
+  for (let guard = 0; guard < 8; guard++) {
+    const sw = jokerSwaps(p, G); if (!sw.length) break;
+    const H = counts(p.hand); const v = viableOf(p); const before = bestDist(v, H);
+    const s = sw[0]; const t = G.players[s.oi].exp[s.ei].t;
+    H[t]--; H[JK]++; const after = bestDist(v, H);
+    if (after > before) break;
+    doJokerSwap(p, G, s); done.push({ oi: s.oi, t });
+  }
+  return done;
+}
+function doExposure(p, t, c) {
+  const tiles = [t]; let need = c - 1;
+  while (need > 0 && p.hand.includes(t)) { p.hand.splice(p.hand.indexOf(t), 1); tiles.push(t); need--; }
+  while (need > 0) { p.hand.splice(p.hand.indexOf(JK), 1); tiles.push(JK); need--; }
+  p.exp.push({ t, c, tiles }); p.viable = null;
+  if (!viableOf(p).length) p.dead = true;
+}
+
+if (typeof module !== 'undefined') module.exports = { CARD, HANDS, ALL, makeWall, counts, dist, computeViable, viableOf, bestDist, winningHand, aiChooseDiscard, aiPassTiles, aiExposureCall, exposureOptions, aiJokerSwaps, doExposure, closestHands, JK, FL, sortHand, tileName };
+
+</script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const NAMES = ['You', 'Ruth', 'Esther', 'Miriam'];
+const WINDS = ['East', 'South', 'West', 'North'];
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('mj_' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('mj_' + k, JSON.stringify(v)); } catch (e) {} }
+};
+const S = Object.assign({ level: 'medium', speed: 'normal', askAll: false, tips: true }, store.get('settings', {}));
+let scores = store.get('scores', [0, 0, 0, 0]);
+let stats = store.get('stats', { games: 0, won: 0 });
+let dealerSeat = store.get('dealer', 0);
+const DELAY = () => ({ slow: 1300, normal: 750, fast: 300 })[S.speed];
+
+let G = null, gameId = 0, sel = [], focus = null, hintTiles = [];
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+// ---------- Tile rendering ----------
+const CN = ['一','二','三','四','五','六','七','八','九'];
+const COL = { g: '#17733a', r: '#c0262d', b: '#1c4fa8', k: '#1c2a44', o: '#e08a1e' };
+const idx = (s, c) => `<text x="4.5" y="12.5" font-size="11.5" font-weight="900" fill="${c}" font-family="Nunito,system-ui,sans-serif">${s}</text>`;
+const hz = (ch, x, y, size, c) => `<text x="${x}" y="${y}" font-size="${size}" text-anchor="middle" fill="${c}" font-family="'Noto Serif SC','Noto Serif CJK SC','Noto Serif CJK TC','Songti SC','SimSun',serif" font-weight="700">${ch}</text>`;
+function dotSVG(x, y, r, inner) {
+  return `<circle cx="${x}" cy="${y}" r="${r}" fill="${COL.b}"/><circle cx="${x}" cy="${y}" r="${r * .72}" fill="#fff"/><circle cx="${x}" cy="${y}" r="${r * .5}" fill="${inner}"/><circle cx="${x}" cy="${y}" r="${r * .18}" fill="#fff"/>`;
+}
+const DOTS = {
+  2: [[30, 28, 10], [30, 60, 10]],
+  3: [[17, 23, 8.5], [30, 44, 8.5], [43, 65, 8.5]],
+  4: [[19, 28, 9], [41, 28, 9], [19, 60, 9], [41, 60, 9]],
+  5: [[18, 25, 8], [42, 25, 8], [30, 44, 8], [18, 63, 8], [42, 63, 8]],
+  6: [[19, 22, 8], [41, 22, 8], [19, 44, 8], [41, 44, 8], [19, 66, 8], [41, 66, 8]],
+  7: [[15, 19, 6.5], [30, 26, 6.5], [45, 33, 6.5], [19, 50, 7.5], [41, 50, 7.5], [19, 67, 7.5], [41, 67, 7.5]],
+  8: [[19, 19, 7], [41, 19, 7], [19, 35, 7], [41, 35, 7], [19, 51, 7], [41, 51, 7], [19, 67, 7], [41, 67, 7]],
+  9: [[15, 22, 7.3], [30, 22, 7.3], [45, 22, 7.3], [15, 44, 7.3], [30, 44, 7.3], [45, 44, 7.3], [15, 66, 7.3], [30, 66, 7.3], [45, 66, 7.3]],
+};
+function bigDot() {
+  let s = `<circle cx="30" cy="45" r="19" fill="${COL.g}"/><circle cx="30" cy="45" r="16" fill="#fff"/>`;
+  for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; s += `<circle cx="${(30 + 12.5 * Math.cos(a)).toFixed(1)}" cy="${(45 + 12.5 * Math.sin(a)).toFixed(1)}" r="2.4" fill="${COL.r}"/>`; }
+  return s + `<circle cx="30" cy="45" r="8.5" fill="${COL.b}"/><circle cx="30" cy="45" r="5" fill="#fff"/><circle cx="30" cy="45" r="2.5" fill="${COL.r}"/>`;
+}
+function stick(x, y, h, c) {
+  const w = 8;
+  return `<rect x="${x - w / 2}" y="${y}" width="${w}" height="${h}" rx="3" fill="${c}"/>` +
+    `<rect x="${x - w / 2 - .6}" y="${y + h / 2 - 1.2}" width="${w + 1.2}" height="2.4" rx="1.2" fill="${c}" stroke="#fff" stroke-width=".8"/>` +
+    `<line x1="${x}" y1="${y + 2.5}" x2="${x}" y2="${y + h / 2 - 2.5}" stroke="#fff" stroke-opacity=".55" stroke-width="1.2"/>` +
+    `<line x1="${x}" y1="${y + h / 2 + 2.5}" x2="${x}" y2="${y + h - 2.5}" stroke="#fff" stroke-opacity=".55" stroke-width="1.2"/>`;
+}
+function bams(n) {
+  const G = COL.g, R = COL.r, B = COL.b; const s = [];
+  const cols = (xs, y, h, c) => xs.forEach((x, i) => s.push(stick(x, y, h, Array.isArray(c) ? c[i] : c)));
+  switch (n) {
+    case 2: cols([30], 16, 26, G); cols([30], 48, 26, B); break;
+    case 3: cols([30], 16, 26, G); cols([20, 40], 48, 26, [B, B]); break;
+    case 4: cols([20, 40], 16, 26, [G, B]); cols([20, 40], 48, 26, [B, G]); break;
+    case 5: cols([16, 44], 16, 26, G); cols([30], 32, 26, R); cols([16, 44], 48, 26, B); break;
+    case 6: cols([16, 30, 44], 16, 26, G); cols([16, 30, 44], 48, 26, B); break;
+    case 7: cols([30], 10, 18, R); cols([16, 30, 44], 32, 18, G); cols([16, 30, 44], 55, 18, B); break;
+    case 8: cols([12, 24, 36, 48], 16, 26, G); cols([12, 24, 36, 48], 48, 26, B); break;
+    case 9: cols([16, 30, 44], 11, 19, [G, R, B]); cols([16, 30, 44], 33, 19, [G, R, B]); cols([16, 30, 44], 55, 19, [G, R, B]); break;
+  }
+  return s.join('');
+}
+function bird() {
+  return `<path d="M12 62 L4 76 L16 70 Z" fill="${COL.b}"/><path d="M14 60 L10 79 L21 68 Z" fill="${COL.g}"/><path d="M17 58 L19 78 L26 64 Z" fill="${COL.r}"/>` +
+    `<ellipse cx="29" cy="50" rx="15" ry="11" fill="${COL.g}" transform="rotate(-20 29 50)"/>` +
+    `<path d="M20 47 Q30 36 40 46 Q31 52 20 47 Z" fill="#0f5a2b"/><path d="M23 47 Q30 41 37 46" stroke="#7fd39b" stroke-width="1.3" fill="none"/>` +
+    `<circle cx="41" cy="33" r="8" fill="${COL.r}"/><path d="M47 30 L56 33 L47 36 Z" fill="${COL.o}"/>` +
+    `<circle cx="43" cy="31.5" r="2.3" fill="#fff"/><circle cx="43.5" cy="31.5" r="1.2" fill="#111"/>` +
+    `<path d="M39 25 Q41 18 45 20 Q42 22 43 26" fill="${COL.b}"/>` +
+    `<path d="M27 60 L25 70 M33 59 L33 70 M22 70 L28 70 M30 70 L36 70" stroke="${COL.o}" stroke-width="1.8" stroke-linecap="round"/>`;
+}
+function flowerSVG() {
+  let s = `<path d="M30 52 Q28 64 31 76" stroke="${COL.g}" stroke-width="2.4" fill="none"/><path d="M30 64 Q20 58 16 64 Q22 70 30 66 Z" fill="${COL.g}"/><path d="M31 70 Q41 64 45 69 Q39 75 31 72 Z" fill="${COL.g}"/>`;
+  for (let k = 0; k < 5; k++) s += `<ellipse cx="30" cy="25" rx="7" ry="11" fill="#d9418f" transform="rotate(${k * 72} 30 37)"/>`;
+  for (let k = 0; k < 5; k++) s += `<ellipse cx="30" cy="29" rx="3" ry="6" fill="#f5a3c8" transform="rotate(${k * 72 + 36} 30 37)"/>`;
+  return s + `<circle cx="30" cy="37" r="5" fill="#f2c14e"/><circle cx="30" cy="37" r="2" fill="${COL.o}"/>`;
+}
+function jokerSVG() {
+  const star = (cx, cy, r, c) => { let p = ''; for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? r * .45 : r; p += (k ? 'L' : 'M') + (cx + rr * Math.cos(a)).toFixed(1) + ' ' + (cy + rr * Math.sin(a)).toFixed(1); } return `<path d="${p}Z" fill="${c}"/>`; };
+  return star(30, 22, 10, '#f2b01e') + star(30, 22, 4.5, COL.r) +
+    `<text x="30" y="48" text-anchor="middle" font-family="Nunito,system-ui,sans-serif" font-weight="900" font-size="13.5" fill="#6a2bb3" letter-spacing=".5">JOKER</text>` +
+    `<path d="M10 58 Q30 50 50 58" stroke="${COL.r}" stroke-width="2.2" fill="none"/><path d="M10 64 Q30 56 50 64" stroke="${COL.g}" stroke-width="2.2" fill="none"/><path d="M10 70 Q30 62 50 70" stroke="${COL.b}" stroke-width="2.2" fill="none"/>`;
+}
+function dragonSVG(c, dark, light, ch) {
+  const body = 'M47 72 C30 74 8 68 14 56 C19 46 44 52 46 40 C48 29 32 30 27 27';
+  return `<path d="M45 72 Q54 66 52 76 Q50 72 47 74 Z" fill="${c}"/>` +
+    `<path d="${body}" stroke="${dark}" stroke-width="11" stroke-dasharray="1.6 3.4" fill="none"/>` +
+    `<path d="${body}" stroke="${c}" stroke-width="7.5" stroke-linecap="round" fill="none"/>` +
+    `<path d="${body}" stroke="${light}" stroke-width="2.2" stroke-dasharray="2 2.4" fill="none" opacity=".8"/>` +
+    `<path d="M17 62 l-6 4 M11 66 l-2 -1 M11 66 l-1 3 M41 46 l6 2 M47 48 l1 -2 M47 48 l1 2.5" stroke="${dark}" stroke-width="2" stroke-linecap="round"/>` +
+    `<path d="M31 20 Q36 13 33 8 Q39 13 36 21 Z M27 21 Q28 13 24 10 Q31 12 31 21 Z" fill="${dark}"/>` +
+    `<path d="M33 30 Q38 33 37 39 Q33 35 29 35 Z" fill="${dark}"/>` +
+    `<path d="M33 25 Q31 17 22 18 L10 21 Q7 23 10 25 L15 25.5 L9 29 Q12 31.5 19 30.5 Q27 31 33 25 Z" fill="${c}" stroke="${dark}" stroke-width="1.2"/>` +
+    `<circle cx="23" cy="22.3" r="2.5" fill="#fff"/><circle cx="22.6" cy="22.3" r="1.3" fill="#111"/>` +
+    `<path d="M10 25 Q4 30 6 37 M12 22 Q6 18 4 13" stroke="${dark}" stroke-width="1" fill="none"/>` +
+    `<circle cx="12" cy="44" r="4.5" fill="#f2c14e" stroke="#e08a1e" stroke-width="1.2"/><path d="M8 41 Q5 37 9 34 M16 41 Q19 37 16 34" stroke="#e08a1e" stroke-width="1.3" fill="none"/>` +
+    hz(ch, 53, 15, 11, c);
+}
+function tileFace(t) {
+  let s = '';
+  if (t < 9) { const n = t + 1; s = (n === 1 ? bird() : bams(n)) + idx(n, COL.g); }
+  else if (t < 18) { const n = t - 8; s = hz(CN[n - 1], 31, 40, 26, COL.k) + hz('萬', 31, 72, 29, COL.r) + idx(n, COL.r); }
+  else if (t < 27) { const n = t - 17; s = (n === 1 ? bigDot() : DOTS[n].map(([x, y, r], i) => dotSVG(x, y, r, i % 2 ? COL.g : COL.r)).join('')) + idx(n, COL.b); }
+  else if (t <= 30) { const k = t - 27; s = hz('北東西南'[k], 31, 56, 36, COL.k) + idx('NEWS'[k], COL.k); }
+  else if (t === 31) s = dragonSVG(COL.g, '#0b4a24', '#9be3b4', '發');
+  else if (t === 32) s = dragonSVG(COL.r, '#7a1217', '#ffb3b3', '中');
+  else if (t === 33) s = `<rect x="10" y="12" width="40" height="58" rx="4" fill="none" stroke="${COL.b}" stroke-width="5"/><rect x="17" y="19" width="26" height="44" rx="2" fill="none" stroke="${COL.b}" stroke-width="1.6"/>` + [[10,12],[50,12],[10,70],[50,70]].map(([x,y])=>`<rect x="${x-4}" y="${y-4}" width="8" height="8" transform="rotate(45 ${x} ${y})" fill="${COL.b}"/><circle cx="${x}" cy="${y}" r="1.6" fill="#fff"/>`).join('');
+  else if (t === FL) s = flowerSVG();
+  else s = jokerSVG() + idx('J', '#6a2bb3');
+  return `<svg viewBox="0 0 60 82" aria-hidden="true">${s}</svg>`;
+}
+function tileHTML(t, cls = '', attrs = '') {
+  return `<div class="tile ${t === JK ? 'jk ' : ''}${cls}" ${attrs} aria-label="${tileName(t)}">${tileFace(t)}</div>`;
+}
+function handNotation(h) {
+  let out = '';
+  h.toks.forEach((g, i) => {
+    if (g.lit) { out += ` <span class="lit">${esc(g.lit)}</span>`; return; }
+    let ch, cl;
+    if (g.fixed === FL) { ch = 'F'; cl = 'k'; }
+    else if (g.fixed >= 27 && g.fixed <= 30) { ch = 'NEWS'[g.fixed - 27]; cl = 'k'; }
+    else if (g.fixed === 32) { ch = 'D'; cl = 'R'; }
+    else if (g.fixed === 31) { ch = 'D'; cl = 'G'; }
+    else if (g.fixed === 33) { ch = g.zero ? '0' : 'D'; cl = g.zero ? 'k' : 'Q'; }
+    else if (g.drag) { ch = 'D'; cl = g.drag; }
+    else { ch = String(g.num != null ? g.num : g.off + 1); cl = g.sv; }
+    out += (i && !g.join ? ' ' : '') + `<span class="${cl}">${ch.repeat(g.c)}</span>`;
+  });
+  return `<span class="not">${out}</span>`;
+}
+
+// ---------- Game setup ----------
+function newGame() {
+  gameId++; const my = gameId;
+  const wall = makeWall();
+  const players = [0, 1, 2, 3].map(i => ({ i, name: NAMES[i], hand: [], exp: [], viable: null, dead: false, ai: i !== 0 }));
+  for (const p of players) p.hand = wall.splice(0, 13);
+  players[dealerSeat].hand.push(wall.pop());
+  players.forEach(p => sortHand(p.hand));
+  G = { wall, players, discards: [], dealer: dealerSeat, turn: dealerSeat, phase: 'pass', fresh: 0, msg: '', sub: '', last: null, resolve: null };
+  sel = []; focus = null; hintTiles = [];
+  closeModal();
+  run(my).catch(e => { if (e !== 'stale') console.error(e); });
+}
+const wind = i => WINDS[(i - G.dealer + 4) % 4];
+function check(my) { if (my !== gameId) throw 'stale'; }
+function waitHuman(phase, extra = {}) { G.phase = phase; Object.assign(G, extra); render(); return new Promise(r => G.resolve = r); }
+function act(v) { const r = G && G.resolve; if (r) { G.resolve = null; r(v); } }
+
+// ---------- Main flow ----------
+async function run(my) {
+  const me = G.players[0];
+  setMsg('The Charleston', 'Pick 3 tiles you don\'t want to pass to the player on your right. Jokers can\'t be passed.');
+  const first = [[1, 'First Charleston · pass right'], [2, 'First Charleston · pass across'], [3, 'First Charleston · pass left', true]];
+  for (const [d, label, blind] of first) { await passStep(my, d, label, blind); }
+  const yes = await waitHuman('second', { msg: 'Second Charleston?', sub: 'Anyone at the table may stop it. Do you want to keep passing?' });
+  check(my);
+  if (yes) {
+    const stopper = [1, 2, 3].find(() => Math.random() < 0.12);
+    if (stopper) toast(`${NAMES[stopper]} stopped the second Charleston.`);
+    else for (const [d, label, blind] of [[3, 'Second Charleston · pass left'], [2, 'Second Charleston · pass across'], [1, 'Second Charleston · pass right', true]]) await passStep(my, d, label, blind);
+  }
+  // courtesy
+  const cs = await waitHuman('courtesy', { msg: 'Courtesy pass', sub: `Optionally trade 0–3 tiles with ${NAMES[2]} across the table.` });
+  check(my);
+  const k = Math.min(cs.length, 3);
+  if (k) {
+    const mine = cs.map(i => me.hand[i]);
+    const theirs = aiPassTiles(G.players[2], k, S.level);
+    removeTiles(me, mine); removeTiles(G.players[2], theirs);
+    G.players[2].hand.push(...mine); me.hand.push(...theirs); G.fresh = k;
+    G.players[2].viable = null; toast(`You traded ${k} with ${NAMES[2]}.`);
+  }
+  { const a = G.players[1], b = G.players[3]; const n = Math.floor(Math.random() * 4);
+    if (n) { const x = aiPassTiles(a, n, S.level), y = aiPassTiles(b, n, S.level); removeTiles(a, x); removeTiles(b, y); a.hand.push(...y); b.hand.push(...x); } }
+  G.players.slice(1).forEach(p => sortHand(p.hand));
+  sel = [];
+  // play
+  let p = G.dealer, draw = false;
+  while (true) {
+    check(my);
+    const pl = G.players[p]; G.turn = p;
+    if (draw) {
+      if (!G.wall.length) return endGame(null);
+      const t = G.wall.pop(); pl.hand.push(t);
+      if (p === 0) G.fresh = 1;
+    }
+    let res;
+    if (p === 0) res = await humanTurn(my, draw);
+    else res = await aiTurn(my, p);
+    check(my);
+    if (res.mj) return endGame(p, null);
+    discard(p, res.t);
+    render();
+    await sleep(DELAY()); check(my);
+    const claim = await resolveCalls(my, p, res.t);
+    check(my);
+    if (!claim) { p = (p + 1) % 4; draw = true; continue; }
+    G.discards.pop();
+    if (claim.mj) { G.players[claim.q].hand.push(res.t); return endGame(claim.q, p); }
+    doExposure(G.players[claim.q], res.t, claim.c);
+    const q = G.players[claim.q];
+    toast(`${claim.q === 0 ? 'You' : NAMES[claim.q]} called the ${tileName(res.t)} — ${['', '', '', 'pung', 'kong', 'quint', 'sextet'][claim.c]}!`);
+    if (claim.q === 0 && q.dead) toast('Your exposures don\'t match any hand on the card, so your hand is now dead. Keep discarding until the game ends.', 6000);
+    p = claim.q; draw = false;
+  }
+}
+function removeTiles(p, tiles) { for (const t of tiles) p.hand.splice(p.hand.indexOf(t), 1); p.viable = p.viable && !p.exp.length ? p.viable : null; }
+
+async function passStep(my, dir, label, blind) {
+  const me = G.players[0];
+  sel = [];
+  const picked = await waitHuman('pass', { passDir: dir, passBlind: !!blind,
+    msg: label, sub: blind ? 'Pick up to 3. On this pass you may "steal" (blind pass): any tiles you don\'t pick are passed on unseen from the ones coming to you.' : `Pick 3 tiles to pass ${dir === 1 ? 'to the right' : dir === 2 ? 'across' : 'to the left'}.` });
+  check(my);
+  const outs = [null, null, null, null];
+  for (let i = 1; i < 4; i++) outs[i] = aiPassTiles(G.players[i], 3, S.level);
+  const mine = picked.map(i => me.hand[i]);
+  for (let i = 1; i < 4; i++) removeTiles(G.players[i], outs[i]);
+  removeTiles(me, mine);
+  const from = (0 - dir + 4) % 4; // who passes to me
+  let incoming = outs[from];
+  let myOut = mine;
+  if (mine.length < 3) { const fwd = incoming.slice(0, 3 - mine.length); incoming = incoming.slice(3 - mine.length); myOut = mine.concat(fwd); }
+  outs[0] = myOut;
+  for (let i = 1; i < 4; i++) { const src = (i - dir + 4) % 4; G.players[i].hand.push(...outs[src]); G.players[i].viable = null; }
+  me.hand.push(...incoming); me.viable = null; G.fresh = incoming.length;
+  sel = [];
+  toast(incoming.length ? `You received ${incoming.length} tile${incoming.length > 1 ? 's' : ''} from ${NAMES[from]}.` : 'You passed everything on blind.');
+  render();
+  await sleep(250);
+}
+
+async function humanTurn(my, drew) {
+  const me = G.players[0];
+  sel = [];
+  if (me.dead) G.msg = 'Your hand is dead'; else G.msg = 'Your turn';
+  const t = drew ? me.hand[me.hand.length - 1] : null;
+  const sub = me.dead ? 'Pick a tile to discard.' : (drew ? `You drew the ${tileName(t)}. Tap a tile, then tap Discard. Drag tiles to rearrange.` : 'Tap a tile, then tap Discard.');
+  const r = await waitHuman('discard', { sub });
+  G.fresh = 0;
+  return r;
+}
+async function aiTurn(my, p) {
+  const pl = G.players[p];
+  G.msg = `${NAMES[p]} is thinking…`; G.sub = ''; G.phase = 'wait'; render();
+  await sleep(DELAY()); check(my);
+  const swaps = aiJokerSwaps(pl, G);
+  for (const s of swaps) toast(`${NAMES[p]} swapped a ${tileName(s.t)} for a Joker from ${s.oi === 0 ? 'your' : NAMES[s.oi] + '\'s'} exposure.`);
+  if (winningHand(pl)) return { mj: true };
+  return { t: aiChooseDiscard(pl, G, S.level) };
+}
+function discard(p, t) {
+  const pl = G.players[p]; pl.hand.splice(pl.hand.indexOf(t), 1);
+  G.discards.push({ t, by: p }); G.last = { t, by: p };
+  if (p === 0) sortHandKeep();
+}
+function sortHandKeep() {}
+
+async function resolveCalls(my, p, t) {
+  if (t === JK) return null;
+  const order = [1, 2, 3].map(k => (p + k) % 4);
+  const me = G.players[0];
+  // Mah Jongg claims
+  for (const q of order) {
+    const pl = G.players[q];
+    if (q === 0) {
+      if (winningHand(me, t)) {
+        const r = await humanCall(my, p, t, true, []);
+        if (r && r.mj) return { q: 0, mj: true };
+      }
+      continue;
+    }
+    if (winningHand(pl, t)) return { q, mj: true };
+  }
+  // exposure claims, nearest in turn order first
+  for (const q of order) {
+    if (q === 0) {
+      if (me.dead) continue;
+      const opts = exposureOptions(me, t);
+      const show = S.askAll ? opts : (opts.some(o => o.useful) ? opts : []);
+      if (show.length) {
+        const r = await humanCall(my, p, t, false, show);
+        if (r && r.c) return { q: 0, c: r.c };
+      }
+      continue;
+    }
+    const c = aiExposureCall(G.players[q], t, S.level);
+    if (c) return { q, c };
+  }
+  return null;
+}
+async function humanCall(my, p, t, canMJ, opts) {
+  const r = await waitHuman('call', { callT: t, callMJ: canMJ, callOpts: opts,
+    msg: canMJ ? `Mah Jongg! The ${tileName(t)} completes your hand.` : `${NAMES[p]} discarded the ${tileName(t)}.`,
+    sub: canMJ ? 'Call it to win.' : 'You could call it to make an exposure. Called tiles are placed face up.' });
+  check(my);
+  return r;
+}
+
+// ---------- End of game ----------
+function endGame(w, from) {
+  G.phase = 'over'; G.resolve = null;
+  stats.games++;
+  let html = '';
+  if (w == null) {
+    html = `<h2>Wall game</h2><p>The wall ran out and nobody made Mah Jongg. No points change hands.</p>`;
+  } else {
+    const pl = G.players[w]; const wh = winningHand(pl);
+    const all = [...pl.hand, ...pl.exp.flatMap(e => e.tiles)];
+    const jokerless = !all.includes(JK) && wh.ch.hand.hasGroup;
+    const val = wh.ch.hand.pts * (jokerless ? 2 : 1);
+    const pay = [0, 0, 0, 0];
+    for (let i = 0; i < 4; i++) if (i !== w) { const amt = (from == null || from === i) ? val * 2 : val; pay[i] -= amt; pay[w] += amt; }
+    pay.forEach((v, i) => scores[i] += v);
+    if (w === 0) stats.won++;
+    store.set('scores', scores);
+    const who = w === 0 ? 'You' : NAMES[w];
+    html = `<h2>${w === 0 ? 'Mah Jongg — you won!' : `${who} made Mah Jongg`}</h2>
+      <p>${from == null ? 'Drew the winning tile themselves (self-picked: everyone pays double).' : `Won on ${from === 0 ? 'your' : NAMES[from] + '\'s'} discard (the discarder pays double).`}</p>
+      <div class="hrow"><div>${handNotation(wh.ch.hand)}<div class="note">${esc(wh.ch.hand.cat)}${wh.ch.hand.note ? ' · ' + esc(wh.ch.hand.note) : ''}</div></div><div class="meta"><b>${val}</b>${jokerless ? 'jokerless ×2' : 'points'}</div></div>
+      <div class="revealhand">${sortedCopy(all).map(t => tileHTML(t, 'sm')).join('')}</div>
+      <table class="sc">${pay.map((v, i) => `<tr><td>${i === 0 ? 'You' : NAMES[i]}</td><td>${v > 0 ? '+' : ''}${v}</td></tr>`).join('')}</table>`;
+  }
+  store.set('stats', stats);
+  html += `<h3>Everyone's tiles</h3>` + G.players.map(p => `<div><b>${p.i === 0 ? 'You' : NAMES[p.i]}</b><div class="revealhand">${p.exp.map(e => e.tiles.map(t => tileHTML(t, 'sm')).join('')).join('<span style="width:8px"></span>')}${p.exp.length ? '<span style="width:12px"></span>' : ''}${sortedCopy(p.hand).map(t => tileHTML(t, 'sm')).join('')}</div></div>`).join('');
+  html = `<button class="close" data-a="close" aria-label="Close">×</button>` + html; html += `<p class="muted">Next game: ${NAMES[(G.dealer + 1) % 4]} deals (East).</p><div class="actions"><button class="btn go" data-a="next">Next game</button></div>`;
+  dealerSeat = (G.dealer + 1) % 4; store.set('dealer', dealerSeat);
+  G.msg = w == null ? 'Wall game' : (w === 0 ? 'You won!' : `${NAMES[w]} won`); G.sub = '';
+  render();
+  setTimeout(() => openModal(html), 400);
+}
+function sortedCopy(a) { const c = [...a]; sortHand(c); return c; }
+
+// ---------- Rendering ----------
+function setMsg(m, s) { if (G) { G.msg = m; G.sub = s || ''; } }
+function render() {
+  if (!G) return;
+  const me = G.players[0];
+  $('wallc').textContent = `Wall: ${G.wall.length}`;
+  $('opps').innerHTML = [3, 2, 1].map(i => {
+    const p = G.players[i];
+    return `<div class="opp ${G.turn === i && G.phase !== 'pass' ? 'turn' : ''}"><div class="nm">${NAMES[i]} <span class="wd">${wind(i)}</span></div>
+      <div class="ct">${p.hand.length} tiles${p.dead ? ' · <span class="flag">dead</span>' : ''}</div>
+      <div class="exps">${p.exp.map(e => `<div class="expg">${e.tiles.map(t => tileHTML(t, 'sm')).join('')}</div>`).join('')}</div></div>`;
+  }).join('');
+  $('last').innerHTML = G.last ? tileHTML(G.last.t, 'lg newest') + `<small>${G.last.by === 0 ? 'your' : NAMES[G.last.by] + '\'s'} discard</small>` : '<small>No discard yet</small>';
+  $('status').innerHTML = `${esc(G.msg)}<span class="sub">${esc(G.sub)}</span>`;
+  $('pool').innerHTML = G.discards.map((d, i) => tileHTML(d.t, 'sm' + (i === G.discards.length - 1 ? ' newest' : ''))).join('');
+  $('meName').textContent = `You · ${wind(0)}${me.dead ? ' · hand is dead' : ''}`;
+  $('myExp').innerHTML = me.exp.map(e => `<div class="expg">${e.tiles.map(t => tileHTML(t, 'sm')).join('')}</div>`).join('');
+  // fit marks
+  const fitSet = new Set();
+  if (focus != null && !me.dead) {
+    const H = counts(me.hand); const v = viableOf(me).filter(x => x.ch.hand.id === focus);
+    let best = null, bd = 99; for (const x of v) { const d = dist(x.needs, H); if (d < bd) { bd = d; best = x; } }
+    if (best) {
+      const left = {}; let groupSlots = 0;
+      for (const [t, ns, ng] of best.needs) { left[t] = Math.min(H[t], ns + ng); groupSlots += Math.max(0, ng - Math.max(0, H[t] - ns)); }
+      let jl = Math.min(groupSlots, H[JK]);
+      me.hand.forEach((t, i) => { if (t === JK) { if (jl > 0) { jl--; fitSet.add(i); } } else if (left[t] > 0) { left[t]--; fitSet.add(i); } });
+    }
+  }
+  const n = me.hand.length;
+  if (drag && drag.on) { renderPending = true; } else $('hand').innerHTML = me.hand.map((t, i) => tileHTML(t, [sel.includes(i) ? 'sel' : '', G.fresh && i >= n - G.fresh ? 'fresh' : '', fitSet.has(i) ? 'fit' : '', hintTiles.includes(i) ? 'hint' : ''].join(' '), `role="button" tabindex="0" data-i="${i}"`)).join('');
+  renderActions();
+  renderHelper();
+}
+function renderActions() {
+  const me = G.players[0]; let h = '';
+  const ph = G.phase;
+  if (ph === 'pass') {
+    const need = G.passBlind ? 'up to 3' : '3';
+    const ok = G.passBlind ? sel.length <= 3 : sel.length === 3;
+    h += `<button class="btn go" data-a="pass" ${ok ? '' : 'disabled'}>Pass ${sel.length}${G.passBlind && sel.length < 3 ? ` + ${3 - sel.length} blind` : ''}<small>${sel.length}/${need} picked</small></button>`;
+    h += `<button class="btn ghost" data-a="hint">Hint</button>`;
+  } else if (ph === 'second') {
+    h += `<button class="btn go" data-a="yes">Yes, keep passing</button><button class="btn ghost" data-a="no">No, stop</button>`;
+  } else if (ph === 'courtesy') {
+    h += `<button class="btn go" data-a="courtesy" ${sel.length <= 3 ? '' : 'disabled'}>${sel.length ? `Trade ${sel.length}` : 'Skip (trade none)'}</button>`;
+  } else if (ph === 'discard') {
+    if (!me.dead && winningHand(me)) h += `<button class="btn mj" data-a="mj">Mah Jongg!</button>`;
+    const t = sel.length === 1 ? me.hand[sel[0]] : null;
+    h += `<button class="btn go" data-a="discard" ${t != null ? '' : 'disabled'}>${t != null ? `Discard ${esc(tileName(t))}` : 'Discard'}<small>${t != null ? 'tap to confirm' : 'pick a tile first'}</small></button>`;
+    const sw = jokerSwaps(me, G);
+    if (sw.length) h += `<button class="btn" data-a="swap">Swap for a Joker</button>`;
+    h += `<button class="btn ghost" data-a="hint">Hint</button>`;
+  } else if (ph === 'call') {
+    if (G.callMJ) h += `<button class="btn mj" data-a="callmj">Mah Jongg!</button>`;
+    const nm = ['', '', '', 'Pung (3)', 'Kong (4)', 'Quint (5)', 'Sextet (6)'];
+    for (const o of G.callOpts) h += `<button class="btn ${o.useful ? 'go' : ''}" data-a="callc" data-c="${o.c}">Call · ${nm[o.c]}${o.useful ? '<small>suggested</small>' : ''}</button>`;
+    h += `<button class="btn ghost" data-a="nocall">Pass</button>`;
+  } else if (ph === 'over') {
+    h += `<button class="btn go" data-a="next">Next game</button>`;
+  }
+  if (['pass', 'courtesy', 'discard', 'wait', 'call'].includes(ph)) h += `<button class="btn ghost" data-a="sort">Sort</button>`;
+  $('actions').innerHTML = h;
+}
+function renderHelper() {
+  const el = $('helper');
+  if (!S.tips) { el.innerHTML = `<h3>Tips are off</h3><button class="hb" data-a="tipson">Show closest hands</button>`; return; }
+  const me = G.players[0];
+  if (me.dead) { el.innerHTML = '<h3>Closest hands</h3><p style="margin:0;font-size:14px">Your hand is dead this game.</p>'; return; }
+    const list = closestHands(me).slice(0, 4);
+  el.innerHTML = `<h3>Closest hands on the card</h3><div class="cl">${list.map(({ d, x }) => {
+    const h = x.ch.hand; const away = d;
+    const lbl = d === 0 ? 'Mah Jongg!' : `${away} tile${away === 1 ? '' : 's'} away`;
+    return `<button class="clrow ${focus === h.id ? 'on' : ''}" data-a="focus" data-h="${h.id}"><span>${handNotation(h)}<br><span style="font-size:12px;color:#5d6762">${esc(h.cat)}${h.conc ? ' · concealed' : ''}</span></span><span class="away">${lbl}</span></button>`;
+  }).join('')}</div><p style="font-size:13px;margin:6px 0 0;opacity:.85">Tap a hand to mark the tiles that fit it with a green line.</p>`;
+}
+
+// ---------- Input ----------
+function tapTile(i) {
+  if (!G) return; const me = G.players[0]; const ph = G.phase; hintTiles = [];
+  if (ph === 'pass' || ph === 'courtesy') {
+    if (me.hand[i] === JK) { toast('Jokers can\'t be passed.'); return; }
+    if (sel.includes(i)) sel = sel.filter(x => x !== i); else if (sel.length < 3) sel.push(i); else toast('You can pass 3 at most.');
+  } else if (ph === 'discard') {
+    if (sel[0] === i) { const t = me.hand[i]; sel = []; act({ t }); return; }
+    sel = [i];
+  } else return;
+  render();
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  const a = b.dataset.a; const me = G && G.players[0];
+  switch (a) {
+    case 'pass': act([...sel]); break;
+    case 'yes': act(true); break;
+    case 'no': act(false); break;
+    case 'courtesy': act([...sel]); sel = []; break;
+    case 'discard': if (sel.length === 1) { const t = me.hand[sel[0]]; sel = []; act({ t }); } break;
+    case 'mj': act({ mj: true }); break;
+    case 'callmj': act({ mj: true }); break;
+    case 'callc': act({ c: +b.dataset.c }); break;
+    case 'nocall': act(null); break;
+    case 'swap': swapMenu(); break;
+    case 'doswap': { const sw = jokerSwaps(me, G)[+b.dataset.k]; if (sw) { const t = G.players[sw.oi].exp[sw.ei].t; doJokerSwapUI(me, sw); toast(`You swapped your ${tileName(t)} for a Joker.`); } closeModal(); render(); break; }
+    case 'sort': sortHand(me.hand); sel = []; G.fresh = 0; hintTiles = []; render(); break;
+    case 'hint': doHint(); break;
+    case 'focus': focus = focus === +b.dataset.h ? null : +b.dataset.h; closeModal(); render(); break;
+    case 'tipson': S.tips = true; store.set('settings', S); render(); break;
+    case 'next': closeModal(); newGame(); break;
+    case 'close': closeModal(); break;
+    case 'set': S[b.dataset.k] = b.dataset.v === 'true' ? true : b.dataset.v === 'false' ? false : b.dataset.v; store.set('settings', S); openMenu(); render(); break;
+    case 'newgame': if (confirmNew()) { closeModal(); newGame(); } break;
+    case 'resetscores': scores = [0, 0, 0, 0]; stats = { games: 0, won: 0 }; store.set('scores', scores); store.set('stats', stats); openMenu(); break;
+    case 'help': openHelp(); break;
+    case 'card': openCard(); break;
+  }
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeModal();
+  const tl = e.target.closest && e.target.closest('#hand .tile');
+  if (tl && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); tapTile(+tl.dataset.i); }
+});
+function confirmNew() { return true; }
+function doJokerSwapUI(me, sw) { const e = G.players[sw.oi].exp[sw.ei]; me.hand.splice(me.hand.indexOf(e.t), 1); me.hand.push(JK); e.tiles[e.tiles.indexOf(JK)] = e.t; sel = []; }
+function swapMenu() {
+  const me = G.players[0]; const sw = jokerSwaps(me, G);
+  openModal(`<button class="close" data-a="close" aria-label="Close">×</button><h2>Swap for a Joker</h2><p>Give your real tile for a Joker in an exposure of that tile.</p>` +
+    sw.map((s, k) => { const e = G.players[s.oi].exp[s.ei]; return `<button class="hrow" data-a="doswap" data-k="${k}"><span>${s.oi === 0 ? 'Your' : NAMES[s.oi] + '\'s'} exposure: </span><span class="revealhand">${e.tiles.map(t => tileHTML(t, 'sm')).join('')}</span></button>`; }).join(''));
+}
+function doHint() {
+  const me = G.players[0];
+  if (G.phase === 'pass' || G.phase === 'courtesy') {
+    const k = G.phase === 'pass' ? 3 : 2;
+    const ts = aiPassTiles(me, k, 'medium'); const idx = []; const used = new Set();
+    for (const t of ts) { const i = me.hand.findIndex((x, j) => x === t && !used.has(j)); used.add(i); idx.push(i); }
+    sel = idx; hintTiles = idx; toast(G.phase === 'pass' ? 'Suggested: these 3 fit your closest hands least.' : 'Suggested trade. Feel free to change it.');
+  } else if (G.phase === 'discard') {
+    const t = aiChooseDiscard(me, G, 'hard'); const i = me.hand.lastIndexOf(t); sel = [i]; hintTiles = [i];
+    toast(`Suggested discard: ${tileName(t)}. Tap it again to discard.`);
+  }
+  render();
+}
+
+// ---------- Drag to rearrange ----------
+let drag = null, renderPending = false;
+const handEl = $('hand');
+handEl.addEventListener('pointerdown', e => {
+  const tl = e.target.closest('.tile'); if (!tl || !G || (e.button !== undefined && e.button !== 0)) return;
+  drag = { i: +tl.dataset.i, el: tl, x0: e.clientX, y0: e.clientY, on: false, len: G.players[0].hand.length, target: null, ghost: null, id: e.pointerId };
+});
+window.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  if (!drag.on) {
+    if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 9) return;
+    drag.on = true;
+    const r = drag.el.getBoundingClientRect();
+    const g = drag.el.cloneNode(true); g.classList.add('ghost'); g.classList.remove('sel', 'hint');
+    g.style.width = r.width + 'px'; g.style.height = r.height + 'px';
+    document.body.appendChild(g); drag.ghost = g; drag.dx = r.width / 2; drag.dy = r.height / 2;
+    drag.el.classList.add('dragging');
+  }
+  e.preventDefault();
+  drag.ghost.style.transform = `translate(${e.clientX - drag.dx}px,${e.clientY - drag.dy}px) rotate(-4deg) scale(1.08)`;
+  // find drop position
+  let best = null, bd = 1e9;
+  handEl.querySelectorAll('.tile').forEach(t => {
+    const r = t.getBoundingClientRect(); const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    const d = Math.hypot((e.clientX - cx) * 1, (e.clientY - cy) * 1.6);
+    if (d < bd) { bd = d; best = { j: +t.dataset.i, after: e.clientX > cx, el: t }; }
+  });
+  handEl.querySelectorAll('.dropL,.dropR').forEach(t => t.classList.remove('dropL', 'dropR'));
+  if (best && best.j !== drag.i) { best.el.classList.add(best.after ? 'dropR' : 'dropL'); drag.target = best; } else drag.target = null;
+}, { passive: false });
+function endDrag(e, cancel) {
+  if (!drag || (e && e.pointerId !== drag.id)) return;
+  const d = drag; drag = null;
+  if (!d.on) { if (!cancel) tapTile(d.i); if (renderPending) { renderPending = false; render(); } return; }
+  d.ghost.remove();
+  const me = G.players[0];
+  if (!cancel && d.target && me.hand.length === d.len) {
+    let to = d.target.j + (d.target.after ? 1 : 0); if (to > d.i) to--;
+    const keepSel = sel.map(k => me.hand[k] !== undefined ? k : -1);
+    const order = me.hand.map((t, k) => k); const [m] = order.splice(d.i, 1); order.splice(to, 0, m);
+    me.hand = order.map(k => me.hand[k]);
+    sel = keepSel.map(k => order.indexOf(k)).filter(k => k >= 0);
+    G.fresh = 0; hintTiles = [];
+  }
+  renderPending = false; render();
+}
+window.addEventListener('pointerup', e => endDrag(e, false));
+window.addEventListener('pointercancel', e => endDrag(e, true));
+
+// ---------- Modals ----------
+function openModal(html) { $('sheet').innerHTML = html; $('ov').classList.add('open'); $('sheet').scrollTop = 0; }
+function closeModal() { $('ov').classList.remove('open'); }
+$('ov').addEventListener('click', e => { if (e.target.id === 'ov') closeModal(); });
+$('bCard').onclick = openCard; $('bHelp').onclick = openHelp; $('bMenu').onclick = openMenu;
+function openCard() {
+  const me = G && G.players[0];
+  const near = me && !me.dead ? new Map(closestHands(me).map(r => [r.x.ch.hand.id, r.d])) : new Map();
+  const top = [...near.entries()].sort((a, b) => a[1] - b[1]).slice(0, 3).map(e => e[0]);
+  let h = `<button class="close" data-a="close" aria-label="Close">×</button><h2>Practice card</h2>
+  <p class="muted">These are original practice hands written for this app, in the style of the yearly card. Colors show suits: hands in one color use one suit, and each different color is a different suit (any suits you like). <b>D</b> is a dragon, <b>0</b> is Soap (white dragon), <b>F</b> a flower. "Concealed" hands can't call exposures except the tile for Mah Jongg. Tap a hand to mark its tiles in your rack.</p>`;
+  for (const c of CARD) {
+    h += `<h3>${esc(c.cat)}</h3>`;
+    for (const x of c.hands) h += `<button class="hrow ${top.includes(x.id) ? 'near' : ''}" data-a="focus" data-h="${x.id}"><span>${handNotation(x)}<div class="note">${esc(x.note || '')}${x.conc ? (x.note ? ' · ' : '') + 'concealed' : ''}</div></span><span class="meta"><b>${x.pts}</b>${near.has(x.id) ? `${near.get(x.id)} away` : (me && me.exp.length && !x.conc ? 'not possible' : '')}</span></button>`;
+  }
+  openModal(h);
+}
+function openHelp() {
+  openModal(`<button class="close" data-a="close" aria-label="Close">×</button><h2>How to play</h2>
+  <p>American Mah Jongg is played with 152 tiles, including 8 Jokers and 8 Flowers. You win (“Mah Jongg”) by matching all 14 of your tiles to one hand on the card. Open the <b>Card</b> button any time.</p>
+  <h3>Meet the tiles</h3>
+  <p><b>Bams</b> show bamboo sticks (the 1 Bam is a bird). <b>Craks</b> show a Chinese numeral above the red character 萬. <b>Dots</b> show circles. Every suit tile has its number in the top corner.</p>
+  <div class="revealhand">${[0,1,4,8].map(t=>tileHTML(t)).join('')}</div>
+  <div class="revealhand">${[9,10,14,17].map(t=>tileHTML(t)).join('')}</div>
+  <div class="revealhand">${[18,19,22,26].map(t=>tileHTML(t)).join('')}</div>
+  <p><b>Winds</b> are North, East, West and South (北 東 西 南, with a letter in the corner). <b>Dragons</b>: Red 中 goes with Craks, Green 發 goes with Bams, and Soap (the white dragon, a blue frame) goes with Dots and also stands for 0 in year hands. Then <b>Flowers</b> and <b>Jokers</b>.</p>
+  <div class="revealhand">${[27,28,29,30,32,31,33,34,35].map(t=>tileHTML(t)).join('')}</div>
+  <h3>1. The Charleston</h3>
+  <p>Before play, everyone passes 3 unwanted tiles: right, across, then left. On the last pass you may pass “blind”: forward some of the tiles you are receiving without looking. Then you can choose a second Charleston (left, across, right) and finally a courtesy trade of 0–3 tiles with the player across. Jokers are never passed.</p>
+  <h3>2. Play</h3>
+  <p>East (the dealer) starts with 14 tiles and discards first. Play moves to the right. On your turn you draw a tile automatically, then discard one: tap a tile, then tap <b>Discard</b> (or tap the same tile twice).</p>
+  <h3>3. Calling discards</h3>
+  <p>When someone discards a tile you need, you may call it to complete a pung (3), kong (4) or quint (5). The group is placed face up as an exposure, and then you discard. You can call any discard to finish Mah Jongg, even for a single or a pair. Discarded Jokers can't be called. The app asks you when a call would help (turn on “Ask on every callable discard” in Menu to be asked more often).</p>
+  <h3>4. Jokers</h3>
+  <p>Jokers stand in for any tile in a group of 3 or more. They can never be used in a pair or a single. On your turn, if any exposure holds a Joker and you have the real tile it stands for, you can swap your tile for that Joker.</p>
+  <h3>5. Dead hands and wall games</h3>
+  <p>If your exposures can't fit any hand on the card, your hand is dead. You keep discarding but can't win. If the wall runs out, it's a wall game and nobody scores.</p>
+  <h3>6. Scoring</h3>
+  <p>The winner collects the hand's value from each player. If the hand was won on a discard, the discarder pays double. If the winner drew the tile themselves, everyone pays double. A hand made with no Jokers at all doubles in value (except singles-and-pairs hands, which can't use Jokers anyway).</p>
+  <h3>Helpers</h3>
+  <p><b>Closest hands</b> lists the card hands you are nearest to. Tap one to mark the tiles in your rack that fit it with a green line. <b>Hint</b> suggests tiles to pass or discard. To arrange your rack, drag any tile to a new spot (a gold bar shows where it will land), or tap <b>Sort</b>. A gold dot marks tiles you just received.</p>
+  <div class="actions"><button class="btn" data-a="close">Back to the table</button></div>`);
+}
+function openMenu() {
+  const opt = (k, v, l) => `<button class="${S[k] === v ? 'on' : ''}" data-a="set" data-k="${k}" data-v="${v}">${l}</button>`;
+  openModal(`<button class="close" data-a="close" aria-label="Close">×</button><h2>Menu</h2>
+  <h3>Opponent skill</h3><div class="opt">${opt('level', 'easy', 'Easy')}${opt('level', 'medium', 'Medium')}${opt('level', 'hard', 'Hard')}</div>
+  <p class="muted" style="margin-top:-6px">Hard players also watch exposures and avoid feeding you tiles.</p>
+  <h3>Game speed</h3><div class="opt">${opt('speed', 'slow', 'Slow')}${opt('speed', 'normal', 'Normal')}${opt('speed', 'fast', 'Fast')}</div>
+  <h3>Calling</h3><div class="opt">${opt('askAll', false, 'Only when it helps')}${opt('askAll', true, 'Ask on every callable discard')}</div>
+  <h3>Closest-hands helper</h3><div class="opt">${opt('tips', true, 'On')}${opt('tips', false, 'Off')}</div>
+  <h3>Scores</h3><table class="sc">${scores.map((v, i) => `<tr><td>${i === 0 ? 'You' : NAMES[i]}</td><td>${v > 0 ? '+' : ''}${v}</td></tr>`).join('')}<tr><td>Games played / won by you</td><td>${stats.games} / ${stats.won}</td></tr></table>
+  <div class="actions" style="justify-content:flex-start"><button class="btn" data-a="newgame">Start a new game</button><button class="btn ghost" data-a="resetscores">Reset scores</button></div>
+  <p class="muted">Scores are saved in this browser on this device.</p>`);
+}
+let toastT;
+function toast(m, ms = 2800) { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms); }
+
+newGame();
+if (!store.get('seen', false)) { store.set('seen', true); setTimeout(() => openModal(`<h2>Welcome to the table</h2><p>You're playing American-style Mah Jongg against Ruth, Esther and Miriam. The game starts with the Charleston: pick 3 tiles to pass.</p><p>New to it, or rusty? The <b>How to play</b> button explains every step, and <b>Hint</b> will suggest a move whenever you're unsure.</p><div class="actions"><button class="btn" data-a="close">Let's play</button><button class="btn ghost" data-a="help">How to play</button></div>`), 300); }
+}
+</script>
+</body>
+</html>
