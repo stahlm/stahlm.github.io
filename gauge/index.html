@@ -204,7 +204,7 @@ nav button.mo{color:var(--ink)}
 <div id="saved" class="sheet" hidden>
   <div class="card" role="dialog" aria-label="Saved parts">
     <h2>Saved parts</h2>
-    <p id="saved-empty">Nothing saved yet. When a reading is what you need, tap the bookmark at the top to keep it here for the hardware shop.</p>
+    <p id="saved-empty">Nothing saved yet. When a reading is what you need, tap the arrow button at the top and choose Save to Saved. It stays here for the hardware shop.</p>
     <ul id="saved-list" class="list"></ul>
     <div class="row"><button class="pri" id="closesv">Done</button></div>
   </div>
@@ -214,11 +214,11 @@ nav button.mo{color:var(--ink)}
     <h2>Gauge</h2>
     <p>A pocket measuring surface. Calibrate once with a bank card, lay a small part on the glass, line it up and Gauge names the standard size.</p>
     <h3>How to measure</h3>
-    <p>Drag the lines by their handles on the right, so your finger never hides the edge. The mode bar slides away while you measure; tap an empty spot to bring it back. Screw, Heads and Caliper sit in the bar; the other modes, Saved and Calibrate are under More, and the mode you used last stays in the bar. The arrow buttons move the highlighted line 0.1 mm at a time. Tap a hint to read all of it.</p>
+    <p>Drag the lines by their handles on the right, so your finger never hides the edge. The mode bar slides away while you measure; tap an empty spot to bring it back. Ruler, Screw and Heads sit in the bar; the other modes, Saved and Calibrate are under More, and the mode you used last stays in the bar. The arrow buttons move the highlighted line 0.1 mm at a time. Tap a hint to read all of it.</p>
     <h3>Inches or millimeters</h3>
     <p>Tap the reading at the top to switch between inches and millimeters, or choose under More. The ruler on the left switches too, and Gauge remembers your choice.</p>
     <h3>Snapping</h3>
-    <p>In the part modes a line pulls gently onto a standard size when you get close, with a small click on phones that support it. It only pulls within a fraction of a millimetre, so a worn or odd part still reads true. The magnet button in the bottom bar turns it off; in Caliper it starts off.</p>
+    <p>In the part modes a line pulls gently onto a standard size when you get close, with a small click on phones that support it. It only pulls within a fraction of a millimetre, so a worn or odd part still reads true. The magnet button in the bottom bar turns it off; in Ruler it starts off.</p>
     <h3>Wire</h3>
     <p>Wire mode opens on true-size bars for 22 to 6 AWG: strip a short piece, lay the bare copper on the bars and tap the one it just covers. The Measure tab uses the two lines instead and also names metric mm² sizes. Measure the bare copper; stranded wire reads a little larger than solid. The size has to suit the breaker and the job, so ask an electrician if you are unsure.</p>
     <h3>Pipe and tube</h3>
@@ -264,14 +264,13 @@ const S={mode:'caliper',prev:'caliper',pxmm:(saved&&saved.pxmm)||(coarse?6:3.78)
   ring:{d:17.3,cx:.5,cy:.45,t:false},ang:{vx:.34,vy:.64,t1:0,t2:118,t:false,on:2},
   pitch:null,outline:'AA',drag:null,lastHit:'',drive:{t:null,s:null},cells:[],snapT:null,snap:{cal:false,parts:true},coin:'US quarter',other:null,cr:null,inch:false};
 try{const u=localStorage.getItem('gauge.units');S.inch=u?u==='in':/^en-US$/i.test(navigator.language||'')}catch(e){}
-try{const c=localStorage.getItem('gauge.coin');if(COINS.some(x=>x[0]===c))S.coin=c}catch(e){}
 try{const sn=JSON.parse(localStorage.getItem('gauge.snap'));if(sn)S.snap=sn}catch(e){}
 let W=0,H=0;
 
 const MODES=[
+  {id:'caliper',name:'Ruler',top:1},
   {id:'screw',name:'Screw',top:1,subs:[['dia','Diameter'],['len','Length'],['thread','Thread'],['head','Head']]},
   {id:'drive',name:'Heads',top:1},
-  {id:'caliper',name:'Caliper',top:1},
   {id:'wrench',name:'Wrench',subs:[['nut','Nut or head'],['hex','Hex key']]},
   {id:'drill',name:'Drill & nail',subs:[['bit','Drill bit'],['nail','Nail']]},
   {id:'pipe',name:'Pipe'},
@@ -282,6 +281,7 @@ const MODES=[
   {id:'level',name:'Level'}
 ];
 const COINS=[['US quarter',24.26],['US penny',19.05],['US nickel',21.21],['1 euro',23.25],['UK £1',23.43],['Canada $1',26.5]];
+try{const c=localStorage.getItem('gauge.coin');if(COINS.some(x=>x[0]===c))S.coin=c}catch(e){}
 const MET=[[1.6,.35],[2,.4],[2.5,.45],[3,.5],[3.5,.6],[4,.7],[5,.8],[6,1,[.75]],[8,1.25,[1]],[10,1.5,[1.25,1]],[12,1.75,[1.5,1.25]],[14,2,[1.5]],[16,2,[1.5]],[18,2.5,[1.5]],[20,2.5,[1.5]]];
 const IMP=[['#2',.086,56,64],['#4',.112,40,48],['#6',.138,32,40],['#8',.164,32,36],['#10',.19,24,32],['#12',.216,24,28],['1/4',.25,20,28],['5/16',.3125,18,24],['3/8',.375,16,24],['7/16',.4375,14,20],['1/2',.5,13,20],['9/16',.5625,12,18],['5/8',.625,11,18],['3/4',.75,10,16]];
 /* wood screws ASME B18.6.1 (gauge, major dia in, TPI); sheet-metal Type AB (gauge, TPI); chipboard DIN 7505 (dia mm, pitch mm, typical) */
@@ -682,7 +682,7 @@ function status(){const vv=window.visualViewport;let t,w=true;
 let tt=0;function toast(m){let bt=76;try{if(!B.classList.contains('tuck')){const v=window.innerHeight-$('#dock').getBoundingClientRect().top+10;if(v>0)bt=v}}catch(e){}toastEl.style.bottom=bt+'px';toastEl.textContent=m;toastEl.hidden=false;clearTimeout(tt);tt=setTimeout(()=>toastEl.hidden=true,3200)}
 function saveCal(){const p=S.side==='coin'?2*S.cr/COINS.find(x=>x[0]===S.coin)[1]:Math.abs(S.jaws.cal.b-S.jaws.cal.a)/CARD[S.side];if(p<1.5||p>30){toast(S.side==='coin'?'That doesn’t look like the coin. Size the circle again.':'That doesn’t look like a card. Line both edges up again.');return}
   S.pxmm=p;S.cal=true;changed=false;try{localStorage.setItem(KEY,JSON.stringify({pxmm:p,side:S.side,...fp0(),at:Date.now()}))}catch(e){}
-  S.jaws={};S.cr=null;setMode(S.prev&&S.prev!=='cal'?S.prev:'caliper');toast(`Calibrated: 1 mm = ${p.toFixed(2)} screen points`)}
+  S.jaws={};S.cr=null;setMode('caliper');toast(`Calibrated: 1 mm = ${p.toFixed(2)} screen points`)}
 function nudge(dir){const k=key();
   if(isJaw(k)){const j=jaw(k);j[S.act]+=dir*.1*S.pxmm;clampJ(j);if(k!=='cal')j.t=true}
   else if(k==='ring'){const R=S.ring;R.d=Math.max(6,Math.min(40,R.d+dir*.1));R.t=true}
