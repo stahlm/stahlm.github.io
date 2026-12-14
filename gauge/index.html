@@ -137,6 +137,9 @@ nav button.mo{color:var(--ink)}
 .cn{fill:var(--ink);font:500 15px Inter,sans-serif;text-anchor:middle}
 .cc{fill:var(--mut);font:400 13px Inter,sans-serif;text-anchor:middle}
 .mr{fill:var(--mut);font:500 13px Inter,sans-serif}
+.bw{fill:none;stroke:var(--ink);stroke-linecap:round}
+.bi{fill:var(--faint);stroke:var(--ink);stroke-width:1}
+.bf{stroke:var(--faint);stroke-width:1;fill:none;stroke-linecap:round}
 .nb[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .list{list-style:none;margin:14px 0 0;padding:0}
 .list li{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:.5px solid var(--gline)}
@@ -228,6 +231,8 @@ nav button.mo{color:var(--ink)}
     <p>Screw mode has four steps: Diameter, Length, Thread and Head. Each gets a tick when it's done, and a Next button points to the one still open. Every step is optional, so stop when you have what you need. The reading builds up as you go, for example M4 × 0.7 × 12, PH2 bit.</p>
     <h3>Screw heads</h3>
     <p>The Heads screen shows the six common drives; rarer ones are under More. Pick one to see its sizes drawn true size, set the screw head on them, and tap the one that fills the recess to get the bit to grab. Outline sizes are typical, since heads vary a little.</p>
+    <h3>Light bulbs</h3>
+    <p>Under More. Lost the box? Lay the old bulb on its side over the true-size outlines and tap the one that lines up: one tab for screw-in and bayonet bases, one for two-pin bases. The bases common where you live come first. Thread widths and pin spacings follow the published standards; the rest of each shape is drawn typical. The base code is often printed on the bulb, so look there too.</p>
     <h3>Level</h3>
     <p>Under More. Lay the phone flat for a round bubble with the tilt both ways, or stand it on an edge for a straight level, read to half a degree. At level the bubble fills in and the phone gives a small click. If the phone rocks on its camera bump or the surface you check against isn't true, tap Set zero on it; Reset clears that. On iPhone, tap Start level once to allow motion access.</p>
     <h3>Black or white</h3>
@@ -265,8 +270,12 @@ const S={mode:'caliper',prev:'caliper',pxmm:(saved&&saved.pxmm)||(coarse?6:3.78)
   pitch:null,outline:'AA',drag:null,lastHit:'',drive:{t:null,s:null},cells:[],snapT:null,snap:{cal:false,parts:true},coin:'US quarter',other:null,cr:null,inch:false};
 try{const u=localStorage.getItem('gauge.units');S.inch=u?u==='in':/^en-US$/i.test(navigator.language||'')}catch(e){}
 try{const sn=JSON.parse(localStorage.getItem('gauge.snap'));if(sn)S.snap=sn}catch(e){}
+S.sub.bulb='screw';S.bulb={screw:null,pin:null};
 let W=0,H=0;
 
+/* region from the browser language: na = North America, bc = bayonet-cap countries, eu = everyone else */
+const RG=(()=>{let l='';try{l=navigator.language||''}catch(e){}const c=(l.split('-')[1]||'').toUpperCase();
+  return /^(US|CA|MX|PR)$/.test(c)||(!c&&/^en$/i.test(l))?'na':/^(GB|UK|IE|AU|NZ|IN|HK|SG|ZA|MY|PK|LK|KE|NG|UG|TZ|ZM|ZW)$/.test(c)?'bc':'eu'})();
 const MODES=[
   {id:'caliper',name:'Ruler',top:1},
   {id:'screw',name:'Screw',top:1,subs:[['dia','Diameter'],['len','Length'],['thread','Thread'],['head','Head']]},
@@ -276,6 +285,7 @@ const MODES=[
   {id:'pipe',name:'Pipe'},
   {id:'wire',name:'Wire',subs:[['bars','Outlines'],['measure','Measure']]},
   {id:'battery',name:'Battery',subs:[['dia','Width'],['len','Length'],['shape','Outlines']]},
+  {id:'bulb',name:'Bulb',subs:[['screw',RG==='na'?'Screw-in':'Screw & bayonet'],['pin','Pins']]},
   {id:'ring',name:'Ring'},
   {id:'angle',name:'Angle'},
   {id:'level',name:'Level'}
@@ -304,6 +314,27 @@ const AWG=[22,20,18,16,14,12,10,8,6].map(n=>[n,.127*Math.pow(92,(36-n)/39)]),MM2
 const PENNY=[['2d','1'],['3d','1 1/4'],['4d','1 1/2'],['5d','1 3/4'],['6d','2'],['7d','2 1/4'],['8d','2 1/2'],['9d','2 3/4'],['10d','3'],['12d','3 1/4'],['16d','3 1/2'],['20d','4'],['30d','4 1/2'],['40d','5']];
 const BAT=[['AA','cyl',14.5,50.5],['AAA','cyl',10.5,44.5],['C','cyl',26.2,50],['D','cyl',34.2,61.5],['9V','box',26.5,48.5],['A23','cyl',10.3,28.5],['CR123A','cyl',17,34.5],['18650','cyl',18.4,65.2],['21700','cyl',21,70],['14500','cyl',14,50],
   ['CR2032','coin',20,3.2],['CR2025','coin',20,2.5],['CR2016','coin',20,1.6],['CR2450','coin',24.5,5],['CR1632','coin',16,3.2],['CR1620','coin',16,2],['CR1220','coin',12.5,2],['LR44','coin',11.6,5.4],['LR1130','coin',11.6,3.1],['LR41','coin',7.9,3.6],['SR626','coin',6.8,2.6]];
+/* lamp bases. Thread widths: ANSI screw-shell table (E12 11.68-11.81, E17 16.38-16.54, E26 26.19-26.34 mm) and IEC 7004 (E27 26.05-26.45, E14 13.70-13.89 mm);
+   B22 and B15 shells 22 and 15 mm. Pin spacing centre to centre: G4 4, GU5.3 5.33, GY6.35 6.35, G9 9, GU10 10, GU24 24 mm; pin widths per the bi-pin tables.
+   Thread depth, shell length, bayonet lugs and pin length are drawn typical. */
+const E2=RG==='na'?'E26':'E27';
+const BS=[
+  {id:'e26',c:E2,k:'e',d:26.2,mi:24.5,p:3.629,L:19,cap:(RG==='na'?'medium':'standard')+' · 26 mm',big:RG==='na'?'E26 medium base':'E27 Edison screw',
+    t:RG==='na'?['About <b>26 mm</b> across the threads. The everyday household bulb in North America.','E27, the European version, is nearly the same size. Buy E26 bulbs made for 120 V.']
+      :['About <b>26 mm</b> across the threads, despite the name. The everyday screw-in bulb in most of the world.','E26 from North America is nearly the same size but made for 120 V.']},
+  {id:'e12',c:'E12',k:'e',d:11.75,mi:10.48,p:2.54,L:13,cap:'candelabra · 12 mm',big:'E12 candelabra base',t:['About <b>12 mm</b> across the threads. Chandeliers, candle-style bulbs and night lights.','E14 is 2 mm wider and E11 about 1 mm narrower. Neither fits an E12 socket.']},
+  {id:'e17',c:'E17',k:'e',d:16.45,mi:15.1,p:2.822,L:14,cap:'intermediate · 17 mm',big:'E17 intermediate base',t:['About <b>17 mm</b> across the threads. Microwaves, fridges, ceiling fans and some desk lamps.','']},
+  {id:'e14',c:'E14',k:'e',d:13.8,mi:12.25,p:2.822,L:15,cap:'small screw · 14 mm',big:'E14 small screw',t:['About <b>14 mm</b> across the threads. Candle and small round bulbs outside North America.','Called SES in the UK. The US E12 candelabra is 2 mm narrower and won’t fit.']},
+  {id:'b22',c:'B22',k:'b',d:22,L:16,cap:'bayonet · 22 mm',big:'B22 bayonet',t:['A smooth <b>22 mm</b> cap with two side pins: push in and twist. Standard in the UK, Ireland, Australia, New Zealand and India.','Called BC. Compare the smooth metal, not the pins.']},
+  {id:'b15',c:'B15',k:'b',d:15,L:12,cap:'small bayonet · 15 mm',big:'B15 small bayonet',t:['A smooth <b>15 mm</b> cap with two side pins. Small decorative bulbs and appliance lights.','Called SBC. Compare the smooth metal, not the pins.']}];
+const BS_ORD={na:['e26','e12','e17','e14','b22','b15'],bc:['b22','e26','b15','e14','e12','e17'],eu:['e26','e14','b22','e12','e17','b15']}[RG].map(i=>BS.find(b=>b.id===i));
+const PS=[
+  {id:'gu10',c:'GU10',k:'knob',s:10,pw:3.4,hw:5,L:7,cap:'10 mm apart',big:'GU10 base',t:['Two thick pins with wider tips, <b>10 mm</b> apart: push in and twist. Spotlights that run on mains power.','From the front it looks like MR16, but MR16 has thin pins and usually runs on 12 V.']},
+  {id:'gu53',c:'GU5.3',k:'pin',s:5.33,pw:1.5,L:6.5,cap:'MR16 · 5.3 mm',big:'GU5.3 (MR16)',t:['Two thin pins <b>5.3 mm</b> apart that push straight in. Usually 12 V spotlights.','GX5.3 has the same spacing.']},
+  {id:'g9',c:'G9',k:'loop',s:9,lw:3,ww:.8,L:6.5,cap:'loops · 9 mm',big:'G9 base',t:['Two wire loops <b>9 mm</b> apart. Small capsule bulbs that run on mains power.','']},
+  {id:'g4',c:'G4',k:'pin',s:4,pw:.7,L:7,cap:'4 mm apart',big:'G4 base',t:['Two very thin pins <b>4 mm</b> apart. Small 12 V capsules in under-cabinet and desk lights.','GU4, on small MR11 spotlights, has the same spacing with slightly thicker pins.']},
+  {id:'gy635',c:'GY6.35',k:'pin',s:6.35,pw:1.25,L:8,cap:'6.35 mm apart',big:'GY6.35 base',t:['Two pins <b>6.35 mm</b> apart, thicker than G4. 12 V capsules in task and landscape lights.','']},
+  {id:'gu24',c:'GU24',k:'knob',s:24,pw:3.4,hw:5,L:7,cap:'24 mm apart',big:'GU24 base',t:['Two pins with wider tips, <b>24 mm</b> apart: push in and twist. LED and CFL bulbs in newer North American fixtures.','']}];
 const ANG=[[22.5,'eight-sided frame joint'],[30,''],[45,'mitre joint'],[60,''],[82,'countersink for imperial screws'],[90,'right angle, or metric countersink'],[100,'countersink'],[118,'standard drill tip'],[120,''],[135,'split-point drill tip']];
 const DEF={'wire.measure':2.05,pipe:21.34,caliper:25,'screw.dia':6,'screw.len':30,'wrench.nut':13,'wrench.hex':5,'wrench.torx':4.4,'drill.bit':6,'drill.nail':63.5,'battery.dia':14.5,'battery.len':50.5};
 
@@ -349,6 +380,7 @@ const key=()=>S.mode==='cal'?(S.side==='coin'?'calcoin':'cal'):S.sub[S.mode]?S.m
 const isJaw=k=>k==='cal'||k in DEF;
 function jaw(k){let j=S.jaws[k];if(!j){const mm=k==='cal'?CARD[S.side]:DEF[k];const g=Math.min(mm*S.pxmm,H-48);j=S.jaws[k]={a:(H-g)/2,b:(H+g)/2,t:false}}return j}
 function clampJ(j){j.a=Math.max(4,Math.min(H-4,j.a));j.b=Math.max(4,Math.min(H-4,j.b))}
+const tapM=()=>S.mode==='drive'||S.mode==='bulb'||key()==='screw.head'||key()==='wire.bars';
 const buzz=()=>{try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}};
 
 /* ---------- drawing ---------- */
@@ -493,6 +525,39 @@ function drawWireBars(){const [top,bot]=driveArea(),n=AWG.length,rh=(bot-top)/n,
     o+=`<rect x="${x0}" y="${cy-h/2}" width="${bw}" height="${h}" class="wbar"/><text x="${x0+bw+16}" y="${cy-2}" class="wn">${g} AWG</text><text x="${x0+bw+16}" y="${cy+15}" class="wl${on?' on':''}">${d.toFixed(2)} mm</text>`;
     cells.push({x:0,y:cy-rh/2,w:W,h:rh,go:()=>{S.wireSel=on?null:g}})});
   return o}
+function bulbFig(b,cx,y0,y1){const p=S.pxmm,av=y1-y0;let s='';
+  if(b.k==='e'||b.k==='b'){const R=b.d/2*p,hc=(b.k==='e'?.07:.05)*b.d*p,hi=Math.max(1.6,.1*b.d)*p,hs=Math.max(18,Math.min(b.L*p,av-hc-hi)),tot=hs+hi+hc,yb=y0+Math.max(0,(av-tot)/2)+tot,ys1=yb-hc-hi,ys0=ys1-hs,f=(x,y)=>x.toFixed(1)+' '+y.toFixed(1);
+    if(b.k==='e'){const r=b.mi/2*p,P=b.p*p,w=(y,ph)=>r+(R-r)*(.5+.5*Math.cos(2*Math.PI*(ys1-y)/P+ph)),n=Math.ceil(hs),L=[],Rt=[];
+      for(let i=0;i<=n;i++){const y=ys0+hs*i/n;L.push(f(cx-w(y,0),y));Rt.push(f(cx+w(y,Math.PI),y))}
+      s+=`<path d="M${L.join('L')}L${Rt.reverse().join('L')}Z" class="ol" stroke-linejoin="round"/>`;
+      const wi=.58*b.d*p;s+=`<rect x="${cx-wi/2}" y="${ys1}" width="${wi}" height="${hi}" rx="${Math.min(3,hi/3)}" class="bi"/><path d="M${f(cx-.14*b.d*p,ys1+hi)}Q${f(cx,yb+hc*.9)} ${f(cx+.14*b.d*p,ys1+hi)}Z" class="ol"/>`}
+    else{const lp=(b.d>18?1.6:1.2)*p,lh=(b.d>18?2.4:1.8)*p,ly=ys1-Math.min(hs*.4,5*p);
+      s+=`<rect x="${cx-R-lp}" y="${ly-lh/2}" width="${lp+2}" height="${lh}" rx="${lh/2}" class="ol"/><rect x="${cx+R-2}" y="${ly-lh/2}" width="${lp+2}" height="${lh}" rx="${lh/2}" class="ol"/><rect x="${cx-R}" y="${ys0}" width="${2*R}" height="${hs}" rx="${Math.min(4,.06*R)}" class="ol"/>`;
+      const wi=.8*b.d*p,cr=.075*b.d*p;s+=`<rect x="${cx-wi/2}" y="${ys1}" width="${wi}" height="${hi}" rx="${Math.min(3,hi/3)}" class="bi"/><rect x="${cx-.2*b.d*p-cr}" y="${ys1+hi-1}" width="${2*cr}" height="${hc+1}" rx="${cr*.6}" class="ol"/><rect x="${cx+.2*b.d*p-cr}" y="${ys1+hi-1}" width="${2*cr}" height="${hc+1}" rx="${cr*.6}" class="ol"/>`}
+    const g=Math.min(12,Math.max(0,ys0-y0+4));s+=`<path d="M${f(cx-R+1,ys0)}l${-g*.55} ${-g}M${f(cx+R-1,ys0)}l${g*.55} ${-g}" class="bf"/>`;
+    return s}
+  const ph=2.2*p,wid=b.hw||b.lw||b.pw,pl=(b.s+wid+5)*p,L=Math.min(b.L*p,av-ph-16),tot=ph+L+14,yt=y0+Math.max(0,(av-tot)/2),yp=yt+ph;
+  s+=`<rect x="${cx-pl/2}" y="${yt}" width="${pl}" height="${ph}" rx="${Math.min(4,ph/2)}" class="bi"/>`;
+  for(const sg of [-1,1]){const x=cx+sg*b.s/2*p;
+    if(b.k==='pin'){const w=b.pw*p;s+=`<rect x="${x-w/2}" y="${yp-1}" width="${w}" height="${L+1}" rx="${Math.min(w/2,1.5)}" class="ol"/>`}
+    else if(b.k==='knob'){const w=b.pw*p,hw=b.hw*p,hh=Math.min(1.8*p,L*.4);s+=`<rect x="${x-w/2}" y="${yp-1}" width="${w}" height="${L-hh+2}" class="ol"/><rect x="${x-hw/2}" y="${yp+L-hh}" width="${hw}" height="${hh}" rx="${Math.min(3,hh/3)}" class="ol"/>`}
+    else{const r=(b.lw-b.ww)/2*p,ww=b.ww*p;s+=`<path d="M${x-r} ${yp}V${yp+L-ww/2-r}A${r} ${r} 0 0 0 ${x+r} ${yp+L-ww/2-r}V${yp}" class="bw" style="stroke-width:${ww}"/>`}}
+  const yd=yp+L+12,xa=cx-b.s/2*p,xb=cx+b.s/2*p;
+  s+=`<path d="M${xa} ${yd}H${xb}M${xa} ${yd-4}v8M${xb} ${yd-4}v8" class="cr"/>`;
+  return s}
+function drawBulb(){const [top,bot]=driveArea(),sb=S.sub.bulb,list=sb==='pin'?PS:BS_ORD,m=16,cw=(W-2*m)/2,cells=S.cells=[],p=S.pxmm;let s='';
+  const wide=b=>((b.k==='e'||b.k==='b')?b.d+(b.k==='b'?3.4:0):b.s+(b.hw||b.lw||b.pw)+5)*p>cw-16,rows=[];let cur=[];
+  for(const b of list){if(wide(b))rows.push([b]);else{cur.push(b);if(cur.length===2){rows.push(cur);cur=[]}}}if(cur.length)rows.push(cur);
+  const ch=Math.min((bot-top)/rows.length,200),cmp=ch<120;
+  rows.forEach((row,ri)=>{const y=top+ri*ch,rw=row.length===1&&wide(row[0])?W-2*m:cw,x0=row.length===1?(W-rw)/2:m;
+    row.forEach((b,i)=>{const x=x0+i*rw,cx=x+rw/2,on=S.bulb[sb]===b.id;
+      s+=`<rect x="${x+4}" y="${y+4}" width="${rw-8}" height="${ch-8}" rx="18" class="cell${on?' on':''}"/>${bulbFig(b,cx,y+(cmp?10:16),y+ch-(cmp?30:50))}<text x="${cx}" y="${y+ch-(cmp?15:36)}" class="cn">${b.c}</text>${cmp?'':`<text x="${cx}" y="${y+ch-18}" class="cc">${b.cap}</text>`}`;
+      cells.push({x,y,w:rw,h:ch,go:()=>{S.bulb[sb]=on?null:b.id}})})});
+  return s}
+function outBulb(){const sb=S.sub.bulb,b=(sb==='pin'?PS:BS).find(x=>x.id===S.bulb[sb]);
+  if(!b)return sb==='pin'?{idle:1,big:'Which pins are these?',sub:['Lay the bulb on its side so both pins rest on the glass, and tap the pair they line up with.','The base code is often printed on the bulb, next to the wattage.']}
+    :{idle:1,big:'Which base is it?',sub:['Lay the bulb on its side with the metal base on the outlines, and tap the one that lines up with its edges.',`Wider than all of these? It is probably ${RG==='na'?'E39 mogul':'E40 Goliath'}, used in big outdoor lamps.`]};
+  return {big:b.big,sub:b.t,hit:true}}
 function outRing(){
   const d=S.ring.d,c=Math.PI*d,us=(d-11.63)/.8128,uk=Math.round((c-37.8)/1.25*2)/2,ix=Math.floor(uk),L='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
   if(!S.ring.t)return {idle:1,big:'Size a ring',sub:['Lay the ring flat, then drag anywhere outside it until the circle sits just inside the band.']};
@@ -620,7 +685,7 @@ function drawLevel(){const L=S.lv,r=L.g&&!L.err?lvRead():null,[top,bot]=driveAre
     `<line x1="${lf(-bw/2+bh*.55)}" x2="${lf(bw*.12)}" y1="${lf(-bh/2+bh*.24)}" y2="${lf(-bh/2+bh*.24)}" class="lhs" style="opacity:${lf(.5-.22*gl)}"/></g></g>`;
   s+=lvReading(0,oy+h/2+(side?92:96),L.lvl?'0°':hdeg(Math.abs(r.e)),L.lvl?'Level':`${r.e>0?'Right':'Left'} end high`,side?40:46);
   return s+'</g>'}
-const OUT={check:outCheck,wire:outWire,pipe:outPipe,screw:outScrewAll,drive:outDrive,cal:outCal,caliper:outCaliper,wrench:outWrench,drill:outDrill,battery:outBattery,ring:outRing,angle:outAngle,level:outLevel};
+const OUT={check:outCheck,wire:outWire,pipe:outPipe,screw:outScrewAll,drive:outDrive,cal:outCal,caliper:outCaliper,wrench:outWrench,drill:outDrill,battery:outBattery,ring:outRing,angle:outAngle,level:outLevel,bulb:outBulb};
 
 /* ---------- render ---------- */
 let lastChips='',raf=0;
@@ -635,6 +700,7 @@ function render(){
   else if(k==='angle')s+=drawAngle();
   else if(k==='drive'||k==='screw.head')s+=drawDrive();
   else if(k==='wire.bars')s+=drawWireBars();
+  else if(S.mode==='bulb')s+=drawBulb();
   else if(k==='check')s+=drawCheck();
   else if(k==='calcoin')s+=drawCalCoin();
   else if(k==='level')s+=drawLevel();
@@ -658,14 +724,14 @@ function buildUI(){
   const cur=MODES.find(m=>m.id===S.mode);if(cur&&!cur.top)S.other=cur.id;
   const oth=MODES.find(m=>m.id===S.other),bar=MODES.filter(m=>m.top).concat(oth?[oth]:[]);
   tabs.innerHTML=bar.map(m=>`<button data-m="${m.id}" aria-pressed="${S.mode===m.id}">${m.name}</button>`).join('')+'<button class="mo" data-open="more" aria-pressed="false" aria-haspopup="dialog">More ⋯</button>';
-  if(S.mode==='drive'||key()==='screw.head'||key()==='wire.bars')B.classList.remove('tuck');
+  if(tapM())B.classList.remove('tuck');
   const M=MODES.find(m=>m.id===S.mode),k=key();
   if(S.mode==='check'){seg.innerHTML='<span class="segh">Pick your coin above</span>';act.innerHTML='<button class="sec" data-go="cal">Calibrate</button><button class="pri" id="donechk">Done</button>'}
   else if(S.mode==='cal'){seg.innerHTML=[['short','Card sideways'],['long','Card upright'],['coin','Coin']].map(([v,l])=>`<button data-side="${v}" aria-pressed="${S.side===v}">${l}</button>`).join('');act.innerHTML='<button class="nb q" id="demob" aria-label="Show me how">?</button>'+(S.cal?'<button class="sec" id="cancel">Cancel</button>':'')+'<button class="pri" id="savecal">Save</button>'}
   else if(S.mode==='level'){seg.innerHTML='<span class="segh">Lay it flat or stand it on an edge</span>';const L=S.lv;
     act.innerHTML=L.need&&!L.on?'<button class="pri" id="lvstart">Start level</button>':L.err?'':((lzSet()?'<button class="sec qt" id="lvreset">Reset</button>':'')+'<button class="sec qt" id="lvzero">Set zero</button>')}
   else{seg.innerHTML=M.subs?M.subs.map(([v,l])=>`<button data-s="${v}" aria-pressed="${S.sub[S.mode]===v}">${l}</button>`).join(''):`<span class="segh">${k==='drive'?'Tap the drive that matches':'Fine adjust'}</span>`;
-    const no=k==='screw.thread'||k==='screw.head'||k==='wire.bars'||k==='battery.shape'||k==='drive',pm=k==='ring'||k==='angle',sn=k!=='angle'&&!no;
+    const no=S.mode==='bulb'||k==='screw.thread'||k==='screw.head'||k==='wire.bars'||k==='battery.shape'||k==='drive',pm=k==='ring'||k==='angle',sn=k!=='angle'&&!no;
     act.innerHTML=(sn?`<button class="nb" id="snapb" aria-pressed="${snapOn(k)}" aria-label="Snap to standard sizes">${MG}</button>`:'')+(no?'':pm?`<button class="nb" data-n="-1" aria-label="Smaller">${MI}</button><button class="nb" data-n="1" aria-label="Larger">${PL}</button>`:`<button class="nb" data-n="-1" aria-label="Move line up 0.1 mm">${UP}</button><button class="nb" data-n="1" aria-label="Move line down 0.1 mm">${DN}</button>`)}
   const on=tabs.querySelector('[aria-pressed=true]');if(on)on.scrollIntoView({inline:'nearest',block:'nearest'});
   if(S.mode==='level')lvOn();else lvOff();
@@ -709,7 +775,7 @@ function rot(i){const A=S.ang;return (x,y)=>{let t=Math.atan2(A.vy*H-y,x-A.vx*W)
 let tap=null;
 surf.addEventListener('pointerdown',e=>{if(e.button>0)return;wake();hideDemo();const [x,y]=pt(e),f=pick(x,y);if(!f){tap={x,y,t:Date.now()};return}tap=null;S.drag=f;if(S.mode!=='cal'&&S.mode!=='check')B.classList.add('tuck');try{surf.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault();sched()});
 surf.addEventListener('pointermove',e=>{if(!S.drag)return;const [x,y]=pt(e);S.drag(x,y);sched()});
-surf.addEventListener('pointerup',e=>{if(tap&&S.mode!=='cal'&&S.mode!=='check'){const [x,y]=pt(e);if(Math.hypot(x-tap.x,y-tap.y)<12&&Date.now()-tap.t<450){if(S.mode==='drive'||key()==='screw.head'||key()==='wire.bars'){const c=S.cells.find(c=>x>=c.x&&x<=c.x+c.w&&y>=c.y&&y<=c.y+c.h);if(c){c.go();render()}}else B.classList.toggle('tuck')}}tap=null});
+surf.addEventListener('pointerup',e=>{if(tap&&S.mode!=='cal'&&S.mode!=='check'){const [x,y]=pt(e);if(Math.hypot(x-tap.x,y-tap.y)<12&&Date.now()-tap.t<450){if(tapM()){const c=S.cells.find(c=>x>=c.x&&x<=c.x+c.w&&y>=c.y&&y<=c.y+c.h);if(c){c.go();render()}}else B.classList.toggle('tuck')}}tap=null});
 for(const t of ['pointerup','pointercancel','lostpointercapture'])surf.addEventListener(t,()=>{if(S.drag){S.drag=null;sched()}});
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.m){$('#more').hidden=true;setMode(d.m)}
@@ -750,7 +816,7 @@ big.addEventListener('click',()=>{if(S.mode==='cal'||S.mode==='check'||S.mode===
 sub.addEventListener('click',()=>sub.classList.toggle('open'));
 function setUnits(i){S.inch=i;try{localStorage.setItem('gauge.units',i?'in':'mm')}catch(e){}useg();render()}
 function useg(){$('#useg').innerHTML=[['in','Inches'],['mm','Millimeters']].map(([v,l])=>`<button data-u="${v}" aria-pressed="${(v==='in')===S.inch}">${l}</button>`).join('')}
-function openKeep(){const o=S.out;if(!o||o.idle||S.mode==='cal'||S.mode==='check'){toast(S.mode==='level'?'Start the level first, then save or share the reading.':S.mode==='drive'||key()==='screw.head'||key()==='wire.bars'?'Tap the size that fits first, then save or share it.':'Line a part up first, then save or share it.');return}
+function openKeep(){const o=S.out;if(!o||o.idle||S.mode==='cal'||S.mode==='check'){toast(S.mode==='level'?'Start the level first, then save or share the reading.':tapM()?'Tap the size that fits first, then save or share it.':'Line a part up first, then save or share it.');return}
   let framed=true;try{framed=window.top!==window}catch(e){}
   $('#keep-big').textContent=o.big;$('#keep-sub').innerHTML=o.sub.filter(Boolean).join('<br>');$('#sharep').textContent=navigator.share&&!framed?'Share':'Copy';$('#keep').hidden=false}
 let wl=null;async function wake(){try{if(navigator.wakeLock&&!wl&&document.visibilityState!=='hidden'){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}catch(e){}}
@@ -759,12 +825,12 @@ function openMore(){useg();$('#mgrid').innerHTML=MODES.filter(m=>!m.top).map(m=>
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 function getSaved(){try{const a=JSON.parse(localStorage.getItem('gauge.saved'));return Array.isArray(a)?a:[]}catch(e){return []}}
 function putSaved(a){try{localStorage.setItem('gauge.saved',JSON.stringify(a));return true}catch(e){return false}}
-function savePart(){const o=S.out;if(!o||o.idle||S.mode==='cal'||S.mode==='check'){toast(S.mode==='drive'||key()==='screw.head'||key()==='wire.bars'?'Tap the size that fits first, then save it.':'Line a part up first, then save it.');return}
+function savePart(){const o=S.out;if(!o||o.idle||S.mode==='cal'||S.mode==='check'){toast(tapM()?'Tap the size that fits first, then save it.':'Line a part up first, then save it.');return}
   const M=MODES.find(m=>m.id===S.mode),sb=M.subs?M.subs.find(x=>x[0]===S.sub[S.mode]):null,
     detail=(o.sub[0]||'').replace(/<[^>]+>/g,'').slice(0,140),a=getSaved();
   a.unshift({id:Date.now(),name:o.big,detail,mode:M.name+(sb?' · '+sb[1]:''),at:Date.now()});
   toast(putSaved(a.slice(0,200))?'Saved: '+o.big:'This browser would not save it.')}
-async function sharePart(){const o=S.out;if(!o||o.idle||S.mode==='cal'||S.mode==='check'){toast(S.mode==='drive'||key()==='screw.head'||key()==='wire.bars'?'Tap the size that fits first, then share it.':'Line a part up first, then share it.');return}
+async function sharePart(){const o=S.out;if(!o||o.idle||S.mode==='cal'||S.mode==='check'){toast(tapM()?'Tap the size that fits first, then share it.':'Line a part up first, then share it.');return}
   const det=(o.sub[0]||'').replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim(),text=o.big+(det?'. '+det:'')+' (measured with Gauge)';
   const copy=async()=>{try{await navigator.clipboard.writeText(text);toast('Copied: '+o.big)}catch(e){toast('This browser would not share or copy it.')}};
   let framed=true;try{framed=window.top!==window}catch(e){}
