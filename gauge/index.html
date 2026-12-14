@@ -236,7 +236,7 @@ let saved=null;try{saved=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 const coarse=matchMedia('(pointer:coarse)').matches;
 const fp0=()=>({dpr:window.devicePixelRatio||1,sw:Math.min(screen.width,screen.height)});
 let changed=!!(saved&&saved.pxmm&&(saved.dpr!==fp0().dpr||saved.sw!==fp0().sw));
-const S={mode:'caliper',prev:'caliper',pxmm:(saved&&saved.pxmm)||(coarse?6:3.78),cal:!!(saved&&saved.pxmm),side:(saved&&saved.side)||'long',
+const S={mode:'caliper',prev:'caliper',pxmm:(saved&&saved.pxmm)||(coarse?6:3.78),cal:!!(saved&&saved.pxmm),side:'short',
   sub:{wire:'bars',screw:'dia',wrench:'nut',drill:'bit',battery:'dia'},jaws:{},act:'b',
   ring:{d:17.3,cx:.5,cy:.45,t:false},ang:{vx:.34,vy:.64,t1:0,t2:118,t:false,on:2},
   pitch:null,outline:'AA',drag:null,lastHit:'',drive:{t:null,s:null},cells:[],snapT:null,snap:{cal:false,parts:true},coin:'US quarter',other:null,cr:null,inch:false};
@@ -543,13 +543,13 @@ function buildUI(){
   if(S.mode==='drive'||key()==='screw.head'||key()==='wire.bars')B.classList.remove('tuck');
   const M=MODES.find(m=>m.id===S.mode),k=key();
   if(S.mode==='check'){seg.innerHTML='<span class="segh">Pick your coin above</span>';act.innerHTML='<button class="sec" data-go="cal">Calibrate</button><button class="pri" id="donechk">Done</button>'}
-  else if(S.mode==='cal'){seg.innerHTML=[['long','Card upright'],['short','Card sideways'],['coin','Coin']].map(([v,l])=>`<button data-side="${v}" aria-pressed="${S.side===v}">${l}</button>`).join('');act.innerHTML=(S.cal?'<button class="sec" id="cancel">Cancel</button>':'')+'<button class="pri" id="savecal">Save</button>'}
+  else if(S.mode==='cal'){seg.innerHTML=[['short','Card sideways'],['long','Card upright'],['coin','Coin']].map(([v,l])=>`<button data-side="${v}" aria-pressed="${S.side===v}">${l}</button>`).join('');act.innerHTML=(S.cal?'<button class="sec" id="cancel">Cancel</button>':'')+'<button class="pri" id="savecal">Save</button>'}
   else{seg.innerHTML=M.subs?M.subs.map(([v,l])=>`<button data-s="${v}" aria-pressed="${S.sub[S.mode]===v}">${l}</button>`).join(''):`<span class="segh">${k==='drive'?'Tap the drive that matches':'Fine adjust'}</span>`;
     const no=k==='screw.thread'||k==='screw.head'||k==='wire.bars'||k==='battery.shape'||k==='drive',pm=k==='ring'||k==='angle',sn=k!=='angle'&&!no;
     act.innerHTML=(sn?`<button class="nb" id="snapb" aria-pressed="${snapOn(k)}" aria-label="Snap to standard sizes">${MG}</button>`:'')+(no?'':pm?`<button class="nb" data-n="-1" aria-label="Smaller">${MI}</button><button class="nb" data-n="1" aria-label="Larger">${PL}</button>`:`<button class="nb" data-n="-1" aria-label="Move line up 0.1 mm">${UP}</button><button class="nb" data-n="1" aria-label="Move line down 0.1 mm">${DN}</button>`)}
   const on=tabs.querySelector('[aria-pressed=true]');if(on)on.scrollIntoView({inline:'nearest',block:'nearest'});
   lastChips=null;render()}
-function setMode(m){if(m==='cal'||m==='check'){if(S.mode!=='cal'&&S.mode!=='check')S.prev=S.mode;if(m==='cal')delete S.jaws.cal}else{try{localStorage.setItem('gauge.mode',m)}catch(e){}}S.mode=m;buildUI()}
+function setMode(m){if(m==='cal'||m==='check'){if(S.mode!=='cal'&&S.mode!=='check')S.prev=S.mode;if(m==='cal'){delete S.jaws.cal;S.side='short';S.cr=null}}else{try{localStorage.setItem('gauge.mode',m)}catch(e){}}S.mode=m;buildUI()}
 function status(){const vv=window.visualViewport;let t,w=true;
   if(vv&&vv.scale>1.02)t='Zoomed in. Pinch out for true size.';
   else if(S.mode==='cal')t='';
@@ -596,7 +596,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   else if(d.open==='more')openMore();
   else if(d.open){$('#more').hidden=true;openSaved()}
   else if(d.u){setUnits(d.u==='in')}
-  else if(d.intro){$('#intro').hidden=true;try{localStorage.setItem('gauge.seen','1')}catch(e){}S.side=d.intro==='coin'?'coin':'long';delete S.jaws.cal;S.cr=null;buildUI()}
+  else if(d.intro){$('#intro').hidden=true;try{localStorage.setItem('gauge.seen','1')}catch(e){}S.side=d.intro==='coin'?'coin':'short';delete S.jaws.cal;S.cr=null;buildUI()}
   else if(d.coin){S.coin=d.coin;try{localStorage.setItem('gauge.coin',d.coin)}catch(e){}render()}
   else if(d.del){delSaved(+d.del)}
   else if(d.s){S.sub[S.mode]=d.s;buildUI()}

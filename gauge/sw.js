@@ -1,5 +1,5 @@
 // Gauge offline cache. Bump VERSION whenever you upload changed files.
-const VERSION = 'gauge-v1';
+const VERSION = 'gauge-v2';
 const FILES = ['./', 'index.html', 'manifest.json', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'];
 
 self.addEventListener('install', e => {
