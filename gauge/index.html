@@ -115,6 +115,9 @@ nav button.mo{color:var(--ink)}
 .cr{stroke:var(--mut);stroke-width:.75}
 .rc{fill:var(--band);stroke:var(--ink);stroke-width:1}
 .hn{fill:var(--mut);font:400 14px Inter,sans-serif;text-anchor:middle}
+.lv{fill:none;stroke:var(--ink);stroke-width:1}.lv.f{stroke:var(--mut);stroke-width:.75}.lv.t{fill:var(--band)}
+.lb{fill:none;stroke:var(--ink);stroke-width:1.5}.lb.on{fill:var(--ink)}
+.lr{fill:var(--ink);font:600 34px "Inter Tight",Inter,sans-serif;text-anchor:middle}
 .dotf{fill:var(--ink)}
 .hc{fill:none;stroke:var(--faint);stroke-width:.75}
 .cell{fill:none;stroke:var(--gline);stroke-width:.75}
@@ -218,6 +221,8 @@ nav button.mo{color:var(--ink)}
     <p>Screw mode has four steps: Diameter, Length, Thread and Head. Each gets a tick when it's done, and a Next button points to the one still open. Every step is optional, so stop when you have what you need. The reading builds up as you go, for example M4 × 0.7 × 12, PH2 bit.</p>
     <h3>Screw heads</h3>
     <p>The Heads screen shows the six common drives; rarer ones are under More. Pick one to see its sizes drawn true size, set the screw head on them, and tap the one that fills the recess to get the bit to grab. Outline sizes are typical, since heads vary a little.</p>
+    <h3>Level</h3>
+    <p>Under More. Lay the phone flat for a round bubble with the tilt both ways, or stand it on an edge for a straight level, read to half a degree. At level the bubble fills in and the phone gives a small click. If the phone rocks on its camera bump or the surface you check against isn't true, tap Set zero on it; Reset clears that. On iPhone, tap Start level once to allow motion access.</p>
     <h3>Black or white</h3>
     <p>Dark metal parts can be hard to see on black. Tap the half-circle button at the top to switch to a white screen.</p>
     <h3>How accurate it is</h3>
@@ -266,7 +271,8 @@ const MODES=[
   {id:'wire',name:'Wire',subs:[['bars','Outlines'],['measure','Measure']]},
   {id:'battery',name:'Battery',subs:[['dia','Width'],['len','Length'],['shape','Outlines']]},
   {id:'ring',name:'Ring'},
-  {id:'angle',name:'Angle'}
+  {id:'angle',name:'Angle'},
+  {id:'level',name:'Level'}
 ];
 const COINS=[['US quarter',24.26],['US penny',19.05],['US nickel',21.21],['1 euro',23.25],['UK £1',23.43],['Canada $1',26.5]];
 const MET=[[1.6,.35],[2,.4],[2.5,.45],[3,.5],[3.5,.6],[4,.7],[5,.8],[6,1,[.75]],[8,1.25,[1]],[10,1.5,[1.25,1]],[12,1.75,[1.5,1.25]],[14,2,[1.5]],[16,2,[1.5]],[18,2.5,[1.5]],[20,2.5,[1.5]]];
@@ -523,14 +529,70 @@ function outScrewAll(){const h=headPart(),sb=S.sub.screw,o=outScrew(),dims=!o.id
 function outCheck(){const c=COINS.find(x=>x[0]===S.coin);return {idle:1,big:'Lay a '+c[0]+' on the circle',sub:['If its edge lines up with the circle all the way round, the scale is right.','If the coin looks bigger or smaller, tap Calibrate.']}}
 function drawCheck(){const c=COINS.find(x=>x[0]===S.coin),[top,bot]=driveArea(),cx=W/2,cy=(top+bot)/2,r=c[1]/2*S.pxmm;
   return `<circle cx="${cx}" cy="${cy}" r="${r}" class="rc"/><line x1="${cx-6}" x2="${cx+6}" y1="${cy}" y2="${cy}" class="cr"/><line x1="${cx}" x2="${cx}" y1="${cy-6}" y2="${cy+6}" class="cr"/><text x="${cx}" y="${Math.min(cy+r+30,bot-8)}" class="hn">${c[0]} · ${fm(c[1])} mm</text>`}
-const OUT={check:outCheck,wire:outWire,pipe:outPipe,screw:outScrewAll,drive:outDrive,cal:outCal,caliper:outCaliper,wrench:outWrench,drill:outDrill,battery:outBattery,ring:outRing,angle:outAngle};
+/* ---------- level ---------- */
+S.lv={on:false,need:typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function',g:null,t:0,err:'',flat:true,D:[0,1],lvl:false,shown:null,tm:0};
+S.lz={f:[0,0],e:{}};try{const z=JSON.parse(localStorage.getItem('gauge.levelzero'));if(z&&Array.isArray(z.f)&&z.e)S.lz=z}catch(e){}
+const lzSet=()=>!!(S.lz.f[0]||S.lz.f[1]||Object.values(S.lz.e).some(v=>v));
+const lzPut=()=>{try{localStorage.setItem('gauge.levelzero',JSON.stringify(S.lz))}catch(e){}};
+const framedP=()=>{try{return window.top!==window}catch(e){return true}};
+const DG=180/Math.PI;
+function lvEv(e){const L=S.lv;if(e.beta==null||e.gamma==null)return;
+  const b=e.beta/DG,c=e.gamma/DG,dx=Math.cos(b)*Math.sin(c),dy=-Math.sin(b),dz=-Math.cos(b)*Math.cos(c);
+  const a=((screen.orientation&&screen.orientation.angle)!=null?screen.orientation.angle:(window.orientation||0))/DG,
+    v=[dx*Math.cos(a)-dy*Math.sin(a),dx*Math.sin(a)+dy*Math.cos(a),dz],now=performance.now();
+  if(!L.g){L.g=v;L.t=now}else{const k=1-Math.exp(-Math.min(200,now-L.t)/110);L.t=now;for(let i=0;i<3;i++)L.g[i]+=(v[i]-L.g[i])*k}
+  const n=Math.hypot(...L.g)||1;L.g=L.g.map(x=>x/n);
+  if(!L.live){L.live=true;L.err='';clearTimeout(L.tm);buildUI();wake()}else sched()}
+function lvOn(){const L=S.lv;if(L.on||(L.need&&!L.ok))return;L.on=true;L.err='';window.addEventListener('deviceorientation',lvEv);
+  clearTimeout(L.tm);L.tm=setTimeout(()=>{if(!L.live){L.err=framedP()?'frame':'none';if(S.mode==='level')buildUI()}},1800)}
+function lvOff(){const L=S.lv;if(!L.on)return;L.on=false;L.live=false;L.g=null;L.shown=null;clearTimeout(L.tm);window.removeEventListener('deviceorientation',lvEv)}
+async function lvAsk(){const L=S.lv;try{const r=await DeviceOrientationEvent.requestPermission();if(r==='granted'){L.ok=true;L.need=false;buildUI()}else{L.err='denied';L.on=true;buildUI()}}
+  catch(e){L.err=framedP()?'frame':'denied';L.on=true;buildUI()}}
+/* readings in degrees: flat -> [x,y] tilts; edge -> signed elevation of the right end */
+function lvRead(){const L=S.lv,g=L.g;if(!g)return null;const az=Math.abs(g[2]);
+  if(L.flat&&az<.6)L.flat=false;else if(!L.flat&&az>.8)L.flat=true;
+  if(L.flat){const x=Math.asin(Math.max(-1,Math.min(1,g[0])))*DG-S.lz.f[0],y=Math.asin(Math.max(-1,Math.min(1,g[1])))*DG-S.lz.f[1];
+    return {flat:true,x,y,raw:[x+S.lz.f[0],y+S.lz.f[1]],tot:Math.hypot(x,y)}}
+  const p=[g[0],-g[1]],D=L.D,cur=p[0]*D[0]+p[1]*D[1],ax=[[0,1],[1,0],[0,-1],[-1,0]];let best=D,bv=cur;
+  for(const q of ax){const d=p[0]*q[0]+p[1]*q[1];if(d>bv+.35*Math.hypot(...p))best=q,bv=d}L.D=best;
+  const E=[best[1],-best[0]],ek=best.join(','),el=Math.asin(Math.max(-1,Math.min(1,-(g[0]*E[0]-g[1]*E[1]))))*DG;
+  return {flat:false,D:best,ek,raw:el,e:el-(S.lz.e[ek]||0)}}
+function lvZero(){const r=lvRead();if(!r){toast('Waiting for the tilt sensor.');return}
+  if(r.flat)S.lz.f=r.raw.slice();else S.lz.e[r.ek]=r.raw;lzPut();S.lv.lvl=false;buildUI();toast('Zero set on this surface')}
+function lvReset(){S.lz={f:[0,0],e:{}};lzPut();buildUI();toast('Zero cleared')}
+function lvLevel(t){const L=S.lv,on=L.lvl?t<.8:t<.5;if(on&&!L.lvl)buzz();L.lvl=on;return on}
+function outLevel(){const L=S.lv;
+  if(L.err)return {idle:1,big:'Level',sub:[L.err==='frame'?'The level needs the installed version of Gauge.':L.err==='denied'?'Motion access wasn’t allowed, so the level can’t read the tilt.':'This device doesn’t report tilt, so the level can’t run here.']};
+  if(L.need&&!L.on)return {idle:1,big:'Level',sub:['Tap Start level to let Gauge read the tilt.']};
+  const r=lvRead();if(!r)return {idle:1,big:'Level',sub:['Lay the phone on a surface, or stand it on an edge.']};
+  const z=lzSet()?' Measured from your zero.':'';
+  if(r.flat){const on=lvLevel(r.tot),R=v=>hdeg(Math.abs(v)),
+      d=`left–right ${R(r.x)}${Math.abs(r.x)>=.25?(r.x>0?', left side high':', right side high'):''}, front–back ${R(r.y)}${Math.abs(r.y)>=.25?(r.y>0?', bottom high':', top high'):''}`;
+    return on?{big:'0°',sub:['Level within half a degree.'+z],hit:true}:{big:hdeg(r.tot),sub:[`Off level by ${hdeg(r.tot)}: ${d}.`+z]}}
+  const on=lvLevel(Math.abs(r.e));
+  return on?{big:'0°',sub:['Level within half a degree, standing on an edge.'+z],hit:true}:{big:hdeg(Math.abs(r.e)),sub:[`Off level by ${hdeg(Math.abs(r.e))}, ${r.e>0?'right':'left'} end high.`+z]}}
+function drawLevel(){const L=S.lv,r=L.g&&!L.err?lvRead():null,[top,bot]=driveArea(),cx=W/2,cy=(top+bot)/2;
+  if(!r||r.flat){const Rr=Math.min(W*.4,(bot-top)*.38),br=Math.max(13,Rr*.12),on=L.lvl;let bx=cx,by=cy;
+    if(r&&!on){const t=r.tot,m=Rr-br-2,f=m*Math.tanh(t/8)/(t||1);bx=cx-r.x*f;by=cy+r.y*f}
+    const r5=br+(Rr-br-2)*Math.tanh(5/8);
+    return `<circle cx="${cx}" cy="${cy}" r="${Rr}" class="lv t"/><circle cx="${cx}" cy="${cy}" r="${r5}" class="lv f"/><circle cx="${cx}" cy="${cy}" r="${br+4}" class="lv"/>`+
+      `<line x1="${cx-Rr}" x2="${cx+Rr}" y1="${cy}" y2="${cy}" class="cr"/><line x1="${cx}" x2="${cx}" y1="${cy-Rr}" y2="${cy+Rr}" class="cr"/>`+
+      (r?`<circle cx="${bx}" cy="${by}" r="${br}" class="lb${on?' on':''}"/>`:'')}
+  const D=r.D,side=D[0]!==0,rot=D[0]===1?-90:D[0]===-1?90:D[1]===-1?180:0,span=side?(bot-top):W,Lt=Math.min(span*.78,side?520:W-48),h=Math.min(44,Lt*.13),
+    bw=h*1.9,on=L.lvl,off=on?0:(Lt/2-bw/2-4)*Math.tanh(r.e/6);
+  let s=`<g transform="translate(${cx} ${cy}) rotate(${rot})"><rect x="${-Lt/2}" y="${-h/2}" width="${Lt}" height="${h}" rx="${h/2}" class="lv t"/>`+
+    `<line x1="${-bw/2-4}" x2="${-bw/2-4}" y1="${-h/2}" y2="${h/2}" class="lv"/><line x1="${bw/2+4}" x2="${bw/2+4}" y1="${-h/2}" y2="${h/2}" class="lv"/>`+
+    `<rect x="${off-bw/2}" y="${-h/2+5}" width="${bw}" height="${h-10}" rx="${(h-10)/2}" class="lb${on?' on':''}"/>`;
+  if(rot)s+=`<text x="0" y="${h/2+46}" class="lr">${on?'0°':hdeg(Math.abs(r.e))}</text>`;
+  return s+'</g>'}
+const OUT={check:outCheck,wire:outWire,pipe:outPipe,screw:outScrewAll,drive:outDrive,cal:outCal,caliper:outCaliper,wrench:outWrench,drill:outDrill,battery:outBattery,ring:outRing,angle:outAngle,level:outLevel};
 
 /* ---------- render ---------- */
 let lastChips='',raf=0;
 const sched=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;render()})};
 function render(){
   if(!W||!H)return;
-  const k=key(),o=OUT[S.mode]();const g0=S.mode==='cal'?'':grid();let s='';
+  const k=key(),o=OUT[S.mode]();const g0=S.mode==='cal'||S.mode==='level'?'':grid();let s='';
   if(isJaw(k)){const j=jaw(k);s+=drawJaws(j,S.mode==='cal'?'':(j.t?lenTxt(span(j)):''),o.hit)}
   else if(k==='screw.thread'){const c=threadCands(),p=S.pitch&&c.find(x=>samePitch(x,S.pitch))||c[0];s+=drawComb(p.p,p.sys==='m'||p.sys==='c'?fp(p.p)+' mm':p.tpi+' TPI')}
   else if(k==='battery.shape')s+=drawBat(BAT.find(x=>x[0]===S.outline));
@@ -540,6 +602,7 @@ function render(){
   else if(k==='wire.bars')s+=drawWireBars();
   else if(k==='check')s+=drawCheck();
   else if(k==='calcoin')s+=drawCalCoin();
+  else if(k==='level')s+=drawLevel();
   sv.innerHTML=g0+s;
   big.textContent=o.big;big.className='big'+(o.idle?' idle':o.hit?' hit':'');
   sub.innerHTML=o.sub.filter(Boolean).join('<br>');
@@ -564,10 +627,13 @@ function buildUI(){
   const M=MODES.find(m=>m.id===S.mode),k=key();
   if(S.mode==='check'){seg.innerHTML='<span class="segh">Pick your coin above</span>';act.innerHTML='<button class="sec" data-go="cal">Calibrate</button><button class="pri" id="donechk">Done</button>'}
   else if(S.mode==='cal'){seg.innerHTML=[['short','Card sideways'],['long','Card upright'],['coin','Coin']].map(([v,l])=>`<button data-side="${v}" aria-pressed="${S.side===v}">${l}</button>`).join('');act.innerHTML='<button class="nb q" id="demob" aria-label="Show me how">?</button>'+(S.cal?'<button class="sec" id="cancel">Cancel</button>':'')+'<button class="pri" id="savecal">Save</button>'}
+  else if(S.mode==='level'){seg.innerHTML='<span class="segh">Lay it flat or stand it on an edge</span>';const L=S.lv;
+    act.innerHTML=L.need&&!L.on?'<button class="pri" id="lvstart">Start level</button>':L.err?'':((lzSet()?'<button class="sec" id="lvreset">Reset</button>':'')+'<button class="sec" id="lvzero">Set zero</button>')}
   else{seg.innerHTML=M.subs?M.subs.map(([v,l])=>`<button data-s="${v}" aria-pressed="${S.sub[S.mode]===v}">${l}</button>`).join(''):`<span class="segh">${k==='drive'?'Tap the drive that matches':'Fine adjust'}</span>`;
     const no=k==='screw.thread'||k==='screw.head'||k==='wire.bars'||k==='battery.shape'||k==='drive',pm=k==='ring'||k==='angle',sn=k!=='angle'&&!no;
     act.innerHTML=(sn?`<button class="nb" id="snapb" aria-pressed="${snapOn(k)}" aria-label="Snap to standard sizes">${MG}</button>`:'')+(no?'':pm?`<button class="nb" data-n="-1" aria-label="Smaller">${MI}</button><button class="nb" data-n="1" aria-label="Larger">${PL}</button>`:`<button class="nb" data-n="-1" aria-label="Move line up 0.1 mm">${UP}</button><button class="nb" data-n="1" aria-label="Move line down 0.1 mm">${DN}</button>`)}
   const on=tabs.querySelector('[aria-pressed=true]');if(on)on.scrollIntoView({inline:'nearest',block:'nearest'});
+  if(S.mode==='level')lvOn();else lvOff();
   lastChips=null;render()}
 function setMode(m){if(m==='cal'||m==='check'){if(S.mode!=='cal'&&S.mode!=='check')S.prev=S.mode;if(m==='cal'){delete S.jaws.cal;S.side='short';S.cr=null}}else{try{localStorage.setItem('gauge.mode',m)}catch(e){}}S.mode=m;buildUI();if(m==='cal')showDemo()}
 function status(){const vv=window.visualViewport;let t,w=true;
@@ -626,6 +692,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   else if(d.c){if(d.c[0]==='p'){const c=threadCands()[+d.c.slice(1)];S.pitch=samePitch(c,S.pitch)?null:c;render()}else{S.outline=d.c.slice(1);const bb=BAT.find(x=>x[0]===S.outline);if(bb)[['battery.dia',bb[2]],['battery.len',bb[3]]].forEach(([kk,mm])=>{const jj=jaw(kk),h=mm*S.pxmm/2,mid=Math.min(Math.max((jj.a+jj.b)/2,h+60),H-h-60);jj.a=mid-h;jj.b=mid+h;clampJ(jj);jj.t=true});if(S.sub.battery!=='shape'){S.sub.battery='shape';buildUI()}else render()}}
   else if(b.id==='savecal')saveCal();
   else if(b.id==='demob')showDemo();
+  else if(b.id==='lvstart')lvAsk();
+  else if(b.id==='lvzero')lvZero();
+  else if(b.id==='lvreset')lvReset();
   else if(b.id==='cancel')setMode(S.prev||'caliper');
   else if(b.id==='donechk')setMode(S.prev&&S.prev!=='cal'&&S.prev!=='check'?S.prev:'screw');
   else if(b.id==='thm'){light=!light;{const tc=document.querySelector('meta[name=theme-color]');if(tc)tc.setAttribute('content',light?'#ffffff':'#000000')}try{localStorage.setItem('gauge.theme',light?'light':'dark')}catch(e){}theme()}
@@ -642,11 +711,11 @@ $('#about').addEventListener('click',e=>{if(e.target.id==='about')e.currentTarge
 $('#saved').addEventListener('click',e=>{if(e.target.id==='saved')e.currentTarget.hidden=true});
 $('#more').addEventListener('click',e=>{if(e.target.id==='more')e.currentTarget.hidden=true});
 $('#keep').addEventListener('click',e=>{if(e.target.id==='keep')e.currentTarget.hidden=true});
-big.addEventListener('click',()=>{if(S.mode==='cal'||S.mode==='check')return;setUnits(!S.inch);toast(S.inch?'Showing inches':'Showing millimeters')});
+big.addEventListener('click',()=>{if(S.mode==='cal'||S.mode==='check'||S.mode==='level')return;setUnits(!S.inch);toast(S.inch?'Showing inches':'Showing millimeters')});
 sub.addEventListener('click',()=>sub.classList.toggle('open'));
 function setUnits(i){S.inch=i;try{localStorage.setItem('gauge.units',i?'in':'mm')}catch(e){}useg();render()}
 function useg(){$('#useg').innerHTML=[['in','Inches'],['mm','Millimeters']].map(([v,l])=>`<button data-u="${v}" aria-pressed="${(v==='in')===S.inch}">${l}</button>`).join('')}
-function openKeep(){const o=S.out;if(!o||o.idle||S.mode==='cal'||S.mode==='check'){toast(S.mode==='drive'||key()==='screw.head'||key()==='wire.bars'?'Tap the size that fits first, then save or share it.':'Line a part up first, then save or share it.');return}
+function openKeep(){const o=S.out;if(!o||o.idle||S.mode==='cal'||S.mode==='check'){toast(S.mode==='level'?'Start the level first, then save or share the reading.':S.mode==='drive'||key()==='screw.head'||key()==='wire.bars'?'Tap the size that fits first, then save or share it.':'Line a part up first, then save or share it.');return}
   let framed=true;try{framed=window.top!==window}catch(e){}
   $('#keep-big').textContent=o.big;$('#keep-sub').innerHTML=o.sub.filter(Boolean).join('<br>');$('#sharep').textContent=navigator.share&&!framed?'Share':'Copy';$('#keep').hidden=false}
 let wl=null;async function wake(){try{if(navigator.wakeLock&&!wl&&document.visibilityState!=='hidden'){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}catch(e){}}
