@@ -115,9 +115,16 @@ nav button.mo{color:var(--ink)}
 .cr{stroke:var(--mut);stroke-width:.75}
 .rc{fill:var(--band);stroke:var(--ink);stroke-width:1}
 .hn{fill:var(--mut);font:400 14px Inter,sans-serif;text-anchor:middle}
-.lv{fill:none;stroke:var(--ink);stroke-width:1}.lv.f{stroke:var(--mut);stroke-width:.75}.lv.t{fill:var(--band)}
-.lb{fill:none;stroke:var(--ink);stroke-width:1.5}.lb.on{fill:var(--ink)}
-.lr{fill:var(--ink);font:600 34px "Inter Tight",Inter,sans-serif;text-anchor:middle}
+.lz{fill:none;stroke:var(--ink);stroke-width:1.1}.lh{fill:none;stroke:var(--mut);stroke-width:.6;opacity:.75}.lh2{opacity:.45}
+.lk1{stroke:var(--ink);stroke-width:.6;opacity:.38}.lk2{stroke:var(--ink);stroke-width:.85;opacity:.7}.lk3{stroke:var(--ink);stroke-width:1.3}
+.lc{fill:none;stroke:var(--ink)}.lbb{stroke:var(--ink);stroke-width:1.1;stroke-opacity:.85}.lbf{fill:var(--ink);stroke:none}
+.lhl{fill:#fff}.lhs{stroke:#fff;stroke-width:2.2;stroke-linecap:round}
+.ls0{stop-color:var(--ink);stop-opacity:0}.ls1{stop-color:var(--ink);stop-opacity:.07}
+.lb0{stop-color:var(--ink);stop-opacity:.42}.lb1{stop-color:var(--ink);stop-opacity:.13}.lb2{stop-color:var(--ink);stop-opacity:.1}.lb3{stop-color:var(--ink);stop-opacity:.32}
+.lr{fill:var(--ink);font-family:"Inter Tight",Inter,sans-serif;font-weight:600;letter-spacing:-.02em;text-anchor:middle;font-feature-settings:"tnum"}
+.lq{fill:var(--mut);font:400 13px Inter,sans-serif;letter-spacing:.02em;text-anchor:middle;white-space:pre}
+.ll{fill:var(--mut);font:500 10px Inter,sans-serif;letter-spacing:.04em;opacity:.8}
+.sec.qt{background:none;color:var(--mut);padding:0 12px}
 .dotf{fill:var(--ink)}
 .hc{fill:none;stroke:var(--faint);stroke-width:.75}
 .cell{fill:none;stroke:var(--gline);stroke-width:.75}
@@ -565,25 +572,53 @@ function outLevel(){const L=S.lv;
   if(L.err)return {idle:1,big:'Level',sub:[L.err==='frame'?'The level needs the installed version of Gauge.':L.err==='denied'?'Motion access wasn’t allowed, so the level can’t read the tilt.':'This device doesn’t report tilt, so the level can’t run here.']};
   if(L.need&&!L.on)return {idle:1,big:'Level',sub:['Tap Start level to let Gauge read the tilt.']};
   const r=lvRead();if(!r)return {idle:1,big:'Level',sub:['Lay the phone on a surface, or stand it on an edge.']};
-  const z=lzSet()?' Measured from your zero.':'';
+  const z=lzSet()?' Measured from your zero.':'',H0={hud:'Level',hsub:lzSet()?'Measured from your zero':''};
   if(r.flat){const on=lvLevel(r.tot),R=v=>hdeg(Math.abs(v)),
       d=`left–right ${R(r.x)}${Math.abs(r.x)>=.25?(r.x>0?', left side high':', right side high'):''}, front–back ${R(r.y)}${Math.abs(r.y)>=.25?(r.y>0?', bottom high':', top high'):''}`;
-    return on?{big:'0°',sub:['Level within half a degree.'+z],hit:true}:{big:hdeg(r.tot),sub:[`Off level by ${hdeg(r.tot)}: ${d}.`+z]}}
+    return on?{...H0,big:'0°',sub:['Level within half a degree.'+z],hit:true}:{...H0,big:hdeg(r.tot),sub:[`Off level by ${hdeg(r.tot)}: ${d}.`+z]}}
   const on=lvLevel(Math.abs(r.e));
-  return on?{big:'0°',sub:['Level within half a degree, standing on an edge.'+z],hit:true}:{big:hdeg(Math.abs(r.e)),sub:[`Off level by ${hdeg(Math.abs(r.e))}, ${r.e>0?'right':'left'} end high.`+z]}}
-function drawLevel(){const L=S.lv,r=L.g&&!L.err?lvRead():null,[top,bot]=driveArea(),cx=W/2,cy=(top+bot)/2;
-  if(!r||r.flat){const Rr=Math.min(W*.4,(bot-top)*.38),br=Math.max(13,Rr*.12),on=L.lvl;let bx=cx,by=cy;
-    if(r&&!on){const t=r.tot,m=Rr-br-2,f=m*Math.tanh(t/8)/(t||1);bx=cx-r.x*f;by=cy+r.y*f}
-    const r5=br+(Rr-br-2)*Math.tanh(5/8);
-    return `<circle cx="${cx}" cy="${cy}" r="${Rr}" class="lv t"/><circle cx="${cx}" cy="${cy}" r="${r5}" class="lv f"/><circle cx="${cx}" cy="${cy}" r="${br+4}" class="lv"/>`+
-      `<line x1="${cx-Rr}" x2="${cx+Rr}" y1="${cy}" y2="${cy}" class="cr"/><line x1="${cx}" x2="${cx}" y1="${cy-Rr}" y2="${cy+Rr}" class="cr"/>`+
-      (r?`<circle cx="${bx}" cy="${by}" r="${br}" class="lb${on?' on':''}"/>`:'')}
-  const D=r.D,side=D[0]!==0,rot=D[0]===1?-90:D[0]===-1?90:D[1]===-1?180:0,span=side?(bot-top):W,Lt=Math.min(span*.78,side?520:W-48),h=Math.min(44,Lt*.13),
-    bw=h*1.9,on=L.lvl,off=on?0:(Lt/2-bw/2-4)*Math.tanh(r.e/6);
-  let s=`<g transform="translate(${cx} ${cy}) rotate(${rot})"><rect x="${-Lt/2}" y="${-h/2}" width="${Lt}" height="${h}" rx="${h/2}" class="lv t"/>`+
-    `<line x1="${-bw/2-4}" x2="${-bw/2-4}" y1="${-h/2}" y2="${h/2}" class="lv"/><line x1="${bw/2+4}" x2="${bw/2+4}" y1="${-h/2}" y2="${h/2}" class="lv"/>`+
-    `<rect x="${off-bw/2}" y="${-h/2+5}" width="${bw}" height="${h-10}" rx="${(h-10)/2}" class="lb${on?' on':''}"/>`;
-  if(rot)s+=`<text x="0" y="${h/2+46}" class="lr">${on?'0°':hdeg(Math.abs(r.e))}</text>`;
+  return on?{...H0,big:'0°',sub:['Level within half a degree, standing on an edge.'+z],hit:true}:{...H0,big:hdeg(Math.abs(r.e)),sub:[`Off level by ${hdeg(Math.abs(r.e))}, ${r.e>0?'right':'left'} end high.`+z]}}
+function lvSpring(k,tx,dt){const L=S.lv,p=L.sp[k]||(L.sp[k]={x:tx,v:0});if(LRM||dt<=0){p.x=tx;p.v=0;return tx}
+  const w=13,z=.82;let t=dt;while(t>0){const h=Math.min(t,.008);p.v+=(w*w*(tx-p.x)-2*z*w*p.v)*h;p.x+=p.v*h;t-=h}return p.x}
+const LRM=(()=>{try{return matchMedia('(prefers-reduced-motion:reduce)').matches}catch(e){return false}})();
+const LDEF=`<linearGradient id="lvt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="ls1"/><stop offset=".5" class="ls0"/><stop offset="1" class="ls1"/></linearGradient>`+
+  `<radialGradient id="lvv"><stop offset=".55" class="ls0"/><stop offset="1" class="ls1"/></radialGradient>`+
+  `<radialGradient id="lvb" fx=".36" fy=".3" r=".62"><stop offset="0" class="lb0"/><stop offset=".38" class="lb1"/><stop offset=".86" class="lb2"/><stop offset="1" class="lb3"/></radialGradient>`;
+const lf=v=>Math.round(v*100)/100;
+function lvReading(x,y,a,b,sz){return `<text x="${x}" y="${y}" class="lr" style="font-size:${sz}px">${a}</text>`+(b?`<text x="${x}" y="${y+sz*.62}" class="lq">${b}</text>`:'')}
+function drawLevel(){const L=S.lv,r=L.g&&!L.err?lvRead():null,[top,bot]=driveArea(),cx=W/2,now=performance.now(),dt=L.lt?Math.min(.05,(now-L.lt)/1000):0;L.lt=now;
+  L.gl=(L.gl||0)+((L.lvl?1:0)-(L.gl||0))*(LRM?1:1-Math.exp(-dt/.14));const gl=L.gl;
+  if(!r||r.flat){if(L.mode!=='f'){L.mode='f';L.sp={}}
+    const avail=bot-top,R=Math.max(90,Math.min(W*.4,(avail-118)/2)),cy=top+Math.max(R+8,(avail-118)/2+4),ri=R-15,br=Math.round(R*.12),M=ri-br-4,map=a=>M*Math.tanh(a/6);
+    let s=`<defs>${LDEF}</defs><circle cx="${cx}" cy="${cy}" r="${R}" class="lz"/><circle cx="${cx}" cy="${cy}" r="${ri}" fill="url(#lvv)" class="lh"/>`;
+    for(let i=0;i<120;i++){const a=i*3*Math.PI/180,c=i%30===0,m=i%10===0,r0=c?R-12:m?R-9:R-5.5,r1=R-2.5,co=Math.cos(a),si=Math.sin(a);
+      s+=`<line x1="${lf(cx+co*r0)}" y1="${lf(cy+si*r0)}" x2="${lf(cx+co*r1)}" y2="${lf(cy+si*r1)}" class="${c?'lk3':m?'lk2':'lk1'}"/>`}
+    for(const d of [1,2,5])s+=`<circle cx="${cx}" cy="${cy}" r="${lf(map(d))}" class="lh${d===1?' lh2':''}"/>`;
+    for(const d of [2,5]){const rr=map(d),a=-Math.PI/4;s+=`<text x="${lf(cx+Math.cos(a)*rr+5)}" y="${lf(cy+Math.sin(a)*rr-5)}" class="ll">${d}°</text>`}
+    s+=`<line x1="${cx-7}" x2="${cx+7}" y1="${cy}" y2="${cy}" class="lh"/><line x1="${cx}" x2="${cx}" y1="${cy-7}" y2="${cy+7}" class="lh"/>`+
+      `<circle cx="${cx}" cy="${cy}" r="${br+3.5}" class="lc" style="opacity:${lf(.55+.45*gl)};stroke-width:${lf(1+.6*gl)}"/>`;
+    if(r){let tx=0,ty=0;if(!L.lvl){const t=r.tot,f=t?map(t)/t:0;tx=-r.x*f;ty=r.y*f}
+      const bx=cx+lvSpring('x',tx,dt),by=cy+lvSpring('y',ty,dt);
+      s+=`<g transform="translate(${lf(bx)} ${lf(by)})"><circle r="${br}" fill="url(#lvb)" class="lbb"/><circle r="${br}" class="lbf" style="opacity:${lf(.88*gl)}"/>`+
+        `<ellipse cx="${lf(-br*.34)}" cy="${lf(-br*.4)}" rx="${lf(br*.3)}" ry="${lf(br*.17)}" transform="rotate(-32 ${lf(-br*.34)} ${lf(-br*.4)})" class="lhl" style="opacity:${lf(.55-.25*gl)}"/></g>`;
+      const deg=L.lvl?'0°':hdeg(r.tot),q=v=>hdeg(Math.abs(v));
+      s+=lvReading(cx,cy+R+62,deg,L.lvl?'Level':`Left–right ${q(r.x)}   ·   Front–back ${q(r.y)}`,46)}
+    return s}
+  if(L.mode!=='e'+r.ek){L.mode='e'+r.ek;L.sp={}}
+  const D=r.D,side=D[0]!==0,rot=D[0]===1?-90:D[0]===-1?90:D[1]===-1?180:0,span=side?(bot-top):W,Lt=Math.min(span*.8,side?560:W-40),h=Math.round(Math.min(50,Math.max(36,Lt*.13))),
+    bh=h-12,bw=Math.round(bh*2.3),Mx=Lt/2-bw/2-8,map=a=>Mx*Math.tanh(a/6),cyy=side?(top+bot)/2-30:(top+bot)/2-40;
+  let s=`<defs>${LDEF}</defs><g transform="translate(${cx} ${lf(side?(top+bot)/2:cyy)}) rotate(${rot})">`;
+  const oy=side?-30:0;s+=`<g transform="translate(0 ${oy})">`;
+  s+=`<rect x="${-Lt/2}" y="${-h/2}" width="${Lt}" height="${h}" rx="${h/2}" fill="url(#lvt)" class="lz"/>`;
+  for(const sg of [-1,1])for(const d of [1,2,3,4,5,10]){const x=lf(sg*(bw/2+4+map(d))),ln=d===5||d===10?9:5;
+    s+=`<line x1="${x}" x2="${x}" y1="${-h/2-4}" y2="${-h/2-4-ln}" class="${ln>5?'lk2':'lk1'}"/><line x1="${x}" x2="${x}" y1="${h/2+4}" y2="${h/2+4+ln}" class="${ln>5?'lk2':'lk1'}"/>`;
+    if(d===5)s+=`<text x="${x}" y="${h/2+30}" class="ll" style="text-anchor:middle">5°</text>`}
+  s+=`<line x1="0" x2="0" y1="${-h/2-4}" y2="${-h/2-15}" class="lk3"/><line x1="0" x2="0" y1="${h/2+4}" y2="${h/2+15}" class="lk3"/>`;
+  for(const sg of [-1,1])s+=`<line x1="${sg*(bw/2+4)}" x2="${sg*(bw/2+4)}" y1="${-h/2+3}" y2="${h/2-3}" class="lc" style="opacity:${lf(.6+.4*gl)};stroke-width:${lf(1.1+.5*gl)}"/>`;
+  const ox=lvSpring('e',L.lvl?0:map(r.e),dt);
+  s+=`<g transform="translate(${lf(ox)} 0)"><rect x="${-bw/2}" y="${-bh/2}" width="${bw}" height="${bh}" rx="${bh/2}" fill="url(#lvb)" class="lbb"/><rect x="${-bw/2}" y="${-bh/2}" width="${bw}" height="${bh}" rx="${bh/2}" class="lbf" style="opacity:${lf(.88*gl)}"/>`+
+    `<line x1="${lf(-bw/2+bh*.55)}" x2="${lf(bw*.12)}" y1="${lf(-bh/2+bh*.24)}" y2="${lf(-bh/2+bh*.24)}" class="lhs" style="opacity:${lf(.5-.22*gl)}"/></g></g>`;
+  s+=lvReading(0,oy+h/2+(side?92:96),L.lvl?'0°':hdeg(Math.abs(r.e)),L.lvl?'Level':`${r.e>0?'Right':'Left'} end high`,side?40:46);
   return s+'</g>'}
 const OUT={check:outCheck,wire:outWire,pipe:outPipe,screw:outScrewAll,drive:outDrive,cal:outCal,caliper:outCaliper,wrench:outWrench,drill:outDrill,battery:outBattery,ring:outRing,angle:outAngle,level:outLevel};
 
@@ -604,8 +639,8 @@ function render(){
   else if(k==='calcoin')s+=drawCalCoin();
   else if(k==='level')s+=drawLevel();
   sv.innerHTML=g0+s;
-  big.textContent=o.big;big.className='big'+(o.idle?' idle':o.hit?' hit':'');
-  sub.innerHTML=o.sub.filter(Boolean).join('<br>');
+  big.textContent=o.hud||o.big;big.className='big'+(o.idle?' idle':o.hit?' hit':'');
+  sub.innerHTML=(o.hsub!=null?[o.hsub]:o.sub).filter(Boolean).join('<br>');
   S.out=o;
   let ch='';
   if(k==='check'||k==='calcoin')ch=COINS.map(c=>`<button class="chip" data-coin="${c[0]}" aria-pressed="${c[0]===S.coin}">${c[0]}</button>`).join('');
@@ -628,7 +663,7 @@ function buildUI(){
   if(S.mode==='check'){seg.innerHTML='<span class="segh">Pick your coin above</span>';act.innerHTML='<button class="sec" data-go="cal">Calibrate</button><button class="pri" id="donechk">Done</button>'}
   else if(S.mode==='cal'){seg.innerHTML=[['short','Card sideways'],['long','Card upright'],['coin','Coin']].map(([v,l])=>`<button data-side="${v}" aria-pressed="${S.side===v}">${l}</button>`).join('');act.innerHTML='<button class="nb q" id="demob" aria-label="Show me how">?</button>'+(S.cal?'<button class="sec" id="cancel">Cancel</button>':'')+'<button class="pri" id="savecal">Save</button>'}
   else if(S.mode==='level'){seg.innerHTML='<span class="segh">Lay it flat or stand it on an edge</span>';const L=S.lv;
-    act.innerHTML=L.need&&!L.on?'<button class="pri" id="lvstart">Start level</button>':L.err?'':((lzSet()?'<button class="sec" id="lvreset">Reset</button>':'')+'<button class="sec" id="lvzero">Set zero</button>')}
+    act.innerHTML=L.need&&!L.on?'<button class="pri" id="lvstart">Start level</button>':L.err?'':((lzSet()?'<button class="sec qt" id="lvreset">Reset</button>':'')+'<button class="sec qt" id="lvzero">Set zero</button>')}
   else{seg.innerHTML=M.subs?M.subs.map(([v,l])=>`<button data-s="${v}" aria-pressed="${S.sub[S.mode]===v}">${l}</button>`).join(''):`<span class="segh">${k==='drive'?'Tap the drive that matches':'Fine adjust'}</span>`;
     const no=k==='screw.thread'||k==='screw.head'||k==='wire.bars'||k==='battery.shape'||k==='drive',pm=k==='ring'||k==='angle',sn=k!=='angle'&&!no;
     act.innerHTML=(sn?`<button class="nb" id="snapb" aria-pressed="${snapOn(k)}" aria-label="Snap to standard sizes">${MG}</button>`:'')+(no?'':pm?`<button class="nb" data-n="-1" aria-label="Smaller">${MI}</button><button class="nb" data-n="1" aria-label="Larger">${PL}</button>`:`<button class="nb" data-n="-1" aria-label="Move line up 0.1 mm">${UP}</button><button class="nb" data-n="1" aria-label="Move line down 0.1 mm">${DN}</button>`)}
@@ -638,7 +673,7 @@ function buildUI(){
 function setMode(m){if(m==='cal'||m==='check'){if(S.mode!=='cal'&&S.mode!=='check')S.prev=S.mode;if(m==='cal'){delete S.jaws.cal;S.side='short';S.cr=null}}else{try{localStorage.setItem('gauge.mode',m)}catch(e){}}S.mode=m;buildUI();if(m==='cal')showDemo()}
 function status(){const vv=window.visualViewport;let t,w=true;
   if(vv&&vv.scale>1.02)t='Zoomed in. Pinch out for true size.';
-  else if(S.mode==='cal')t='';
+  else if(S.mode==='cal'||S.mode==='level')t='';
   else if(!S.cal)t='Not calibrated yet';
   else if(changed)t='Screen changed. Calibrate again.';
   else{t='';w=false}
